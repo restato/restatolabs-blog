@@ -112,3 +112,62 @@ test('follows system colour changes only while the system preference is active',
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('long article table of contents targets real headings in each language', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  for (const path of [routes.bilingual.en, routes.bilingual.ko]) {
+    await page.goto(path);
+
+    const navigation = page.locator('.article-toc--desktop');
+    await expect(navigation).toBeVisible();
+    const targets = await navigation.locator('a[data-toc-link]').evaluateAll(links => links.map(link => {
+      const href = link.getAttribute('href') ?? '';
+      let id: string | null = null;
+
+      try {
+        id = href.startsWith('#') ? decodeURIComponent(href.slice(1)) : null;
+      } catch {
+        id = null;
+      }
+
+      const target = id === null ? null : document.getElementById(id);
+      return { href, id, targetId: target?.id ?? null, targetName: target?.tagName ?? null };
+    }));
+
+    expect(targets.filter(target => target.targetName === 'H2').length).toBeGreaterThanOrEqual(4);
+    expect(targets.every(target => (
+      target.href.startsWith('#')
+      && target.id !== null
+      && target.targetId === target.id
+    ))).toBe(true);
+  }
+});
+
+test('mobile table of contents uses a native disclosure', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(routes.bilingual.en);
+
+  await expect(page.locator('.article-toc--desktop')).toBeHidden();
+  await expect(page.locator('details.article-toc--mobile')).toBeVisible();
+});
+
+test('marks the current article section without hiding static links', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(routes.bilingual.en);
+  const target = page.locator('.prose h2').nth(1);
+  const id = await target.getAttribute('id');
+
+  if (id === null) throw new Error('the representative article has no second h2 id');
+  await target.evaluate(element => {
+    window.scrollTo({
+      top: Math.max(0, element.getBoundingClientRect().top + window.scrollY - 48),
+    });
+  });
+
+  const link = page.locator(
+    `.article-toc--desktop a[href="#${encodeURIComponent(id)}"]`,
+  );
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('aria-current', 'location');
+});

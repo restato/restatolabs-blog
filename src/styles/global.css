@@ -432,6 +432,133 @@ main {
   text-align: start;
 }
 
+/* ---------------------------------------------------------- article toc -- */
+
+.article-shell {
+  max-width: calc(var(--reading-measure) + 2 * var(--gutter));
+}
+
+.article-layout--with-toc {
+  display: flex;
+  flex-direction: column;
+}
+
+.article-main {
+  min-width: 0;
+}
+
+.article-toc {
+  max-width: var(--reading-measure);
+  color: var(--color-text-muted);
+}
+
+.article-toc--desktop {
+  display: none;
+}
+
+.article-toc--mobile {
+  order: -1;
+  margin-block-end: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+}
+
+.article-toc--mobile[open] {
+  padding-block-end: 0.75rem;
+}
+
+.article-toc--mobile summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  padding-inline: 1rem;
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.article-toc__title {
+  margin: 0 0 0.75rem;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.article-toc__list,
+.article-toc__child-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-toc--mobile .article-toc__list {
+  padding-inline: 1rem;
+}
+
+.article-toc__list > li + li {
+  margin-block-start: 0.25rem;
+}
+
+.article-toc__child-list {
+  margin-block: 0.25rem;
+  padding-inline-start: 0.75rem;
+}
+
+.article-toc a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.article-toc a:hover {
+  color: var(--color-accent-strong);
+}
+
+.article-toc__child {
+  font-size: 0.875rem;
+}
+
+.article-toc a[aria-current='location'] {
+  padding-inline-start: calc(0.5rem - 2px);
+  border-inline-start: 2px solid var(--color-accent);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+@media (min-width: 70rem) {
+  .article-shell--with-toc {
+    max-width: calc(var(--reading-measure) + 17rem + 2 * var(--gutter));
+  }
+
+  .article-layout--with-toc {
+    display: grid;
+    grid-template-areas: 'main toc';
+    grid-template-columns: minmax(0, var(--reading-measure)) minmax(12rem, 14rem);
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  .article-main {
+    grid-area: main;
+  }
+
+  .article-toc--mobile {
+    display: none;
+  }
+
+  .article-toc--desktop {
+    display: block;
+    grid-area: toc;
+    position: sticky;
+    top: 2rem;
+  }
+}
+
 /* ------------------------------------------------------------ components -- */
 
 .card-grid {

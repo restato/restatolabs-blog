@@ -1,0 +1,36 @@
+---
+import type { ArticleTocItem } from '@/lib/articleToc';
+
+interface Props {
+  items: readonly ArticleTocItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="article-toc__list">
+  {
+    items.map(item => (
+      <li>
+        <a href={`#${encodeURIComponent(item.slug)}`} data-toc-link>{item.text}</a>
+        {
+          item.children.length > 0 && (
+            <ul class="article-toc__child-list">
+              {item.children.map(child => (
+                <li>
+                  <a
+                    href={`#${encodeURIComponent(child.slug)}`}
+                    class="article-toc__child"
+                    data-toc-link
+                  >
+                    {child.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </li>
+    ))
+  }
+</ul>
