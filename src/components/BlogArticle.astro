@@ -72,6 +72,7 @@ const copy = isKorean
       publishedBy: '발행',
       published: '발행일',
       topics: '주제',
+      reviewLabel: '사람 검토 안내',
       maintenance: { current: '유지 관리 중', historical: '보존 기록' },
       note:
         '이 글은 발행 전에 사람이 검토했습니다. 사실과 다른 내용을 발견하셨다면 아래 주소로 알려 주세요. 확인 후 본문을 고치고 수정 사실을 남깁니다.',
@@ -81,6 +82,7 @@ const copy = isKorean
       publishedBy: 'Published by',
       published: 'Published',
       topics: 'Topics',
+      reviewLabel: 'Human review notice',
       maintenance: { current: 'Maintained', historical: 'Historical record' },
       note:
         'A person reviewed this article before it was published. If you find something wrong, write to us and we will correct the text and record that it was corrected.',
@@ -119,7 +121,12 @@ const copy = isKorean
 
       <AdSlot placement="in-body" locale={locale} env={env} origin={adOrigin} />
 
-      <footer class="notice page-body">
+      <footer
+        class="notice review-notice page-body"
+        data-review-notice
+        aria-label={copy.reviewLabel}
+      >
+        <p class="notice__label">{copy.reviewLabel}</p>
         <p>{copy.note}</p>
         <p>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> ·

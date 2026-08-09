@@ -81,7 +81,7 @@ body {
   background-color: var(--color-canvas);
   color: var(--color-text);
   font-size: 1.0625rem;
-  line-height: 1.65;
+  line-height: 1.7;
   /* Long words and URLs wrap instead of pushing the 375px layout sideways. */
   overflow-wrap: break-word;
 }
@@ -342,6 +342,14 @@ main {
   max-width: var(--reading-measure);
 }
 
+.article-layout,
+.article-layout > *,
+.prose,
+.prose .table-scroll,
+.prose pre {
+  min-width: 0;
+}
+
 .prose > * + * {
   margin-block-start: 1.25rem;
 }
@@ -364,7 +372,7 @@ main {
 
 .prose p,
 .prose li {
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .prose ul,
@@ -400,10 +408,14 @@ main {
 }
 
 .prose pre {
+  width: 100%;
+  max-width: 100%;
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
 }
 
 .prose pre code {
@@ -417,7 +429,9 @@ main {
    reach the columns a narrow screen pushes out of view. */
 .prose .table-scroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
 }
 
 .prose table {
@@ -430,6 +444,12 @@ main {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
   text-align: start;
+}
+
+@media (min-width: 48rem) {
+  .prose {
+    font-size: 1.125rem;
+  }
 }
 
 /* ---------------------------------------------------------- article toc -- */
@@ -676,6 +696,28 @@ main {
 
 .notice > * + * {
   margin-block-start: 0.75rem;
+}
+
+.notice__label,
+.ad-slot__label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.review-notice {
+  border-inline-start-color: var(--color-accent);
+}
+
+[data-ad-placement] {
+  max-width: var(--reading-measure);
+  margin-block: 2rem;
+  padding: 1rem;
+  border-block: 1px solid var(--color-border);
+  background-color: var(--color-surface);
 }
 
 .button {

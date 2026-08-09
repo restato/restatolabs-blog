@@ -171,3 +171,28 @@ test('marks the current article section without hiding static links', async ({ p
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute('aria-current', 'location');
 });
+
+test('uses editorial display type and technical body type', async ({ page }) => {
+  await page.goto(routes.bilingual.en);
+  const fonts = await page.evaluate(() => ({
+    title: getComputedStyle(document.querySelector('.page-title')!).fontFamily,
+    body: getComputedStyle(document.querySelector('.prose p')!).fontFamily,
+    bodySize: Number.parseFloat(getComputedStyle(document.querySelector('.prose p')!).fontSize),
+    bodyLineHeight: Number.parseFloat(getComputedStyle(document.querySelector('.prose p')!).lineHeight),
+  }));
+
+  expect(fonts.title).not.toBe(fonts.body);
+  expect(fonts.bodySize).toBeGreaterThanOrEqual(18);
+  expect(fonts.bodyLineHeight / fonts.bodySize).toBeGreaterThanOrEqual(1.75);
+});
+
+test('never creates page-level horizontal overflow', async ({ page }) => {
+  for (const width of [375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(routes.bilingual.en);
+    const overflow = await page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});

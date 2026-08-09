@@ -89,6 +89,16 @@ describe('the default build', () => {
     }
   });
 
+  it('keeps a localized human-review boundary even when advertising is absent', async () => {
+    for (const [locale, label] of [['en', 'Human review notice'], ['ko', '사람 검토 안내']] as const) {
+      const html = await renderArticle(DEFAULT_ENV, locale);
+
+      expect(html).toContain('data-review-notice');
+      expect(html).toContain(`aria-label="${label}"`);
+      expect(html).toMatch(new RegExp(`class="notice__label"[^>]*>${label}`, 'u'));
+    }
+  });
+
   it('renders no ad unit when asked for one directly', async () => {
     for (const placement of ['in-body', 'after-body'] as const) {
       const html = await container.renderToString(AdSlot, {
