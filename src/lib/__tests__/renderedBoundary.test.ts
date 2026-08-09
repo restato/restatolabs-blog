@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BLOG_ORIGIN } from '@/lib/blogTranslations';
 import { HOME_PAGE, TRUST_PAGES, pagePath } from '@/lib/publisher';
+import { presentTenseEnablingClaims } from './consentCopy';
 import { PROHIBITED_ROUTE_NAMESPACES } from './routeBoundary';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
@@ -206,6 +207,28 @@ describe('rendered site boundary', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  it('promises no visitor that accepting switches measurement on', () => {
+    // Proved on the published HTML, not on the template: the build is also
+    // where a stray sentence would actually reach a reader. The precondition is
+    // asserted first, because the copy rule only holds while nothing runs.
+    const loaded = pages.flatMap(page =>
+      prohibitedScriptTokens.filter(token => page.html.includes(token)),
+    );
+
+    expect(loaded).toEqual([]);
+
+    const offenders = pages.flatMap(page =>
+      presentTenseEnablingClaims(page.html).map(pattern => `${page.route}: ${pattern}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('tells a visitor in both languages that nothing runs today', () => {
+    expect(pageAt('/').html).toMatch(/no analytics(?: or measurement)? runs? on this site today/iu);
+    expect(pageAt('/ko/').html).toMatch(/현재[^.]{0,60}실행되지 않습니다/u);
   });
 
   it('serves both homes and the consent control', () => {

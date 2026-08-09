@@ -27,6 +27,7 @@ import {
   buildWebSiteJsonLd,
   getStaticPageAlternates,
 } from '@/lib/publisher';
+import { CONSENT_COPY_SURFACES, presentTenseEnablingClaims, visibleCopy } from './consentCopy';
 import { prohibitedRouteReferences } from './routeBoundary';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
@@ -538,6 +539,8 @@ describe('editorial evidence standard', () => {
 
 describe('analytics consent scope', () => {
   const banner = () => readSource('src/components/ConsentBanner.astro');
+  /** The banner's sentences as published, with template line breaks joined. */
+  const bannerCopy = () => visibleCopy(banner());
 
   it('scopes the stored state, the dataset flag and the event to analytics', () => {
     const text = banner();
@@ -558,8 +561,8 @@ describe('analytics consent scope', () => {
   });
 
   it('says in both languages that the choice does not grant advertising consent', () => {
-    expect(banner()).toMatch(/does not .{0,40}advertis/iu);
-    expect(banner()).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
+    expect(bannerCopy()).toMatch(/does not .{0,40}advertis/iu);
+    expect(bannerCopy()).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
   });
 
   it('says the same on both privacy pages, and names the scoped key', () => {
@@ -568,7 +571,44 @@ describe('analytics consent scope', () => {
 
     expect(english).toContain('restatolabs.analytics-consent');
     expect(korean).toContain('restatolabs.analytics-consent');
-    expect(english).toMatch(/does not .{0,60}advertis/iu);
+    expect(visibleCopy(english)).toMatch(/does not .{0,60}advertis/iu);
     expect(korean).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
+  });
+
+  it('claims no measurement is switched on while no analytics loader exists', () => {
+    // The rule is conditional on the fact that makes the claim false. If a later
+    // task really does ship a loader, this guard is expected to be revisited
+    // alongside it rather than quietly bypassed.
+    const loaderExists = renderedSources.some(source =>
+      prohibitedScriptTokens.some(token => source.text.includes(token)));
+
+    expect(loaderExists).toBe(false);
+
+    const offenders = CONSENT_COPY_SURFACES.flatMap(file =>
+      presentTenseEnablingClaims(readSource(file)).map(pattern => `${file}: ${pattern}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('says in both languages that nothing runs today and the choice is for the future', () => {
+    const text = bannerCopy();
+
+    expect(text).toMatch(/no analytics(?: or measurement)? runs? on this site today/iu);
+    expect(text).toMatch(/records your choice for the future/iu);
+    expect(text).toMatch(/현재[^.]{0,60}실행되지 않습니다/u);
+    expect(text).toMatch(/앞으로를 위해[^.]{0,40}기록/u);
+  });
+
+  it('makes future measurement conditional on the privacy page naming the provider', () => {
+    const text = bannerCopy();
+
+    expect(text).toMatch(/only after the privacy policy names the provider/iu);
+    expect(text).toMatch(/사업자를 밝힌 뒤에만/u);
+  });
+
+  it('repeats on both privacy pages that accepting today starts nothing', () => {
+    expect(readSource('src/pages/privacy.astro')).toMatch(/accepting today starts nothing/iu);
+    expect(readSource('src/pages/ko/privacy.astro')).toMatch(/지금 허용하셔도[^.]{0,40}켜지는 것은 없습니다/u);
   });
 });
