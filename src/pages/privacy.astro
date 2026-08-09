@@ -47,10 +47,16 @@ const description =
     <section class="prose">
       <h2 class="section-title">Hosting</h2>
       <p>
-        The pages are served by a content delivery provider. Like any web host, it processes
-        technical request data — such as your IP address, the page requested, the time and your
-        browser's user-agent string — in order to deliver the page and to protect the service from
-        abuse. We do not use that data to build a profile of you, and we do not combine it with
+        Delivering a page over the web necessarily means the host receives technical request data:
+        your IP address, the page requested, the time, and your browser's user-agent string. That
+        is how any web request works, not something this site adds.
+      </p>
+      <p>
+        What the host does with that data is governed by its own terms, not by this page. The
+        production deployment is not final, so we do not name the provider or describe its
+        practices here — we would only be guessing. This page will be updated before the site is
+        served from its production host, and it will name the provider and link to the terms that
+        apply. For our part, we do not read that data, build a profile from it, or combine it with
         anything else.
       </p>
     </section>
@@ -59,14 +65,19 @@ const description =
       <h2 class="section-title">Analytics and consent</h2>
       <p>
         No analytics or measurement script runs on this site today. When measurement is introduced,
-        it will not load until you give consent through the consent control on the page, and this
-        page will be updated to name the provider before it runs.
+        it will not load until you accept it through the consent control on the page, and this page
+        will be updated to name the provider before it runs.
       </p>
       <p>
-        Your consent choice is stored in your browser's local storage under the key
-        <code>restatolabs.consent</code>. It is a single value — accepted or declined — and it never
-        leaves your browser. Declining is a normal outcome, not a degraded one: the site is
-        complete without it.
+        Your choice is stored in your browser's local storage under the key
+        <code>restatolabs.analytics-consent</code>. It is a single value — accepted or declined —
+        and it never leaves your browser. Declining is a normal outcome, not a degraded one: the
+        site is complete without it.
+      </p>
+      <p>
+        That control covers analytics only. It does not grant consent for advertising. If
+        advertising is ever introduced, consent for it will be handled separately through the
+        advertising network's supported consent flow, and this page will describe it first.
       </p>
     </section>
 
@@ -91,28 +102,41 @@ const description =
 
     <section class="prose">
       <h2 class="section-title">Retention</h2>
+      <p>
+        We would rather describe this accurately than completely. What we can state today:
+      </p>
       <ul>
         <li>
-          <strong>Consent choice.</strong> Retained in your browser until you clear this site's
-          storage. Clearing it removes the choice and the control reappears.
+          <strong>Your consent choice.</strong> It stays in your browser until you clear this
+          site's storage. Nothing about it is sent to us, so there is nothing on our side to keep.
         </li>
         <li>
-          <strong>Email you send us.</strong> Retained only while it is needed to handle the
-          request — for example, to make and check a correction — and deleted afterwards.
+          <strong>Email you send us.</strong> It arrives in an ordinary mailbox and stays there.
+          We have not set a retention schedule for correspondence, and we would rather say so than
+          publish a period we do not keep to.
         </li>
         <li>
-          <strong>Hosting request logs.</strong> Retained by the hosting provider for a short
-          operational period under its own policy. We do not export or archive them.
+          <strong>Hosting request data.</strong> Held by the hosting provider under its own terms,
+          which we do not set and will not paraphrase here.
         </li>
       </ul>
+      <p>
+        This page will be updated before any of that changes — before the site collects anything it
+        does not collect today, and before it is served from its production host.
+      </p>
     </section>
 
     <section class="prose">
-      <h2 class="section-title">Your choices</h2>
+      <h2 class="section-title">Your choices and questions</h2>
       <p>
-        You can clear this site's browser storage at any time to reset your consent choice. To ask
-        what we hold, or to have correspondence you sent us deleted, write to
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        You can clear this site's browser storage at any time to reset your consent choice; the
+        control then reappears on your next visit.
+      </p>
+      <p>
+        Questions about what this site does with data are welcome at
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, including questions about a
+        message you have already sent us. We will answer with what we actually know rather than
+        with a policy we have not put into practice.
       </p>
     </section>
 

@@ -27,29 +27,13 @@ import {
   buildWebSiteJsonLd,
   getStaticPageAlternates,
 } from '@/lib/publisher';
+import { prohibitedRouteReferences } from './routeBoundary';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
 /** The roots that render HTML. Everything a visitor can click starts here. */
 const renderedRoots = ['src/pages', 'src/layouts', 'src/components'];
 
-/**
- * Route prefixes owned by the application half of `restato/restato.github.io`,
- * plus the tag archives the initial release deliberately does not generate.
- * A local link to any of them would publish a route this repository has no
- * page for.
- */
-const prohibitedLinkPrefixes = [
-  '/tools/',
-  '/games/',
-  '/projects/',
-  '/jobs/',
-  '/chat/',
-  '/anonymous-chat/',
-  '/tag/',
-  '/tags/',
-  '/blog/',
-];
 
 /** Loader fragments for analytics and advertising, which Task 5 must not ship. */
 const prohibitedScriptTokens = [
@@ -66,6 +50,70 @@ const prohibitedClaimPatterns = [
   /adsense[^.]{0,60}\b(approved|approval|verified)\b/iu,
   /\baward[- ]winning\b/iu,
   /\b(certified|accredited)\b/iu,
+];
+
+/**
+ * Privacy promises with no process behind them.
+ *
+ * Nothing operational exists yet: there is no deletion workflow, no agreement
+ * with a named host, and no measured retention period. A page may describe what
+ * the site does today and undertake to update itself, but it may not describe a
+ * practice that has never been carried out.
+ */
+const unsupportedPrivacyPromises = [
+  /deleted afterwards/iu,
+  /and then deleted/iu,
+  /short operational period/iu,
+  /do not export or archive/iu,
+  /correspondence you sent us deleted/iu,
+  /삭제합니다/u,
+  /짧은 운영 기간/u,
+  /축적하지 않습니다/u,
+  /삭제를 요청/u,
+];
+
+/** The pages that state what the site does with data. */
+const privacySurfaces = [
+  'src/pages/privacy.astro',
+  'src/pages/ko/privacy.astro',
+  'src/pages/contact.astro',
+  'src/pages/ko/contact.astro',
+];
+
+/**
+ * The surfaces that describe the evidence standard to a reader.
+ *
+ * The approved inventory keeps carefully sourced primary-source syntheses as
+ * well as first-party build and operation write-ups, so copy that promises only
+ * the latter would misdescribe what this blog will publish.
+ */
+const evidenceSurfaces = [
+  'src/pages/index.astro',
+  'src/pages/ko/index.astro',
+  'src/pages/about.astro',
+  'src/pages/ko/about.astro',
+  'src/components/Footer.astro',
+];
+
+/** Both halves of the contract, per language. */
+const evidenceClaims = {
+  en: {
+    firstParty: /first-party|systems we (?:build|run|operate)|work we did|we (?:ran|built|operate)/iu,
+    primarySource: /primary[- ]source|primary sources?/iu,
+  },
+  ko: {
+    firstParty: /직접/u,
+    primarySource: /1차 자료/u,
+  },
+};
+
+/** Phrasings that promise every article is first-hand operation and nothing else. */
+const exclusiveEvidenceClaims = [
+  /when we have run the thing/iu,
+  /work we have done ourselves/iu,
+  /only become clear once you operate/iu,
+  /직접 해 본 일만/u,
+  /때에만 글을 발행합니다/u,
 ];
 
 /** Every rendered source file, as `repo/relative/path` plus its text. */
@@ -97,11 +145,6 @@ const renderedSources = readRenderedSources();
 
 function readSource(relativePath: string): string {
   return readFileSync(join(repositoryRoot, relativePath), 'utf8');
-}
-
-/** Every `href="..."` value a rendered source hands to the browser. */
-function linkTargets(text: string): string[] {
-  return [...text.matchAll(/href\s*=\s*["'{`]([^"'`}]*)["'`}]/gu)].map(match => match[1]!);
 }
 
 /** The file that serves a route, accepting both `about.astro` and `about/index.astro`. */
@@ -316,14 +359,46 @@ describe('rendered source boundary', () => {
     expect(paths).toContain('src/pages/ko/[...slug].astro');
   });
 
-  it('links to no application route and no tag archive', () => {
+  it('mentions no application route and no tag archive, however it is spelled', () => {
     const offenders = renderedSources.flatMap(source =>
-      linkTargets(source.text)
-        .filter(target => prohibitedLinkPrefixes.some(prefix => target.startsWith(prefix)))
-        .map(target => `${source.path}: ${target}`),
+      prohibitedRouteReferences(source.text).map(namespace => `${source.path}: ${namespace}`),
     );
 
     expect(offenders).toEqual([]);
+  });
+
+  it('catches a prohibited route that no href attribute pattern would see', () => {
+    // Every one of these reaches the browser as a link, and every one of them
+    // escaped the attribute-value scan this check replaced.
+    const dynamic = [
+      'href={"/tools/"}',
+      'href={`${base}/games/`}',
+      "const destination = '/jobs/';",
+      'const target = ["/chat/", "/anonymous-chat/"][index];',
+      '<a href={route}>Play</a> {/* route resolves to "/projects/" */}',
+      'const archive = `/tag/${tag}/`;',
+    ];
+
+    expect(dynamic.filter(source => prohibitedRouteReferences(source).length === 0)).toEqual([]);
+  });
+
+  it('leaves editorial names that merely begin with a prohibited word alone', () => {
+    const benign = [
+      'href="/tools-for-writers/"',
+      'href="/ko/toolsmith-notes/"',
+      'href="/taggings-explained/"',
+      'href="/ko/about/"',
+      'href="/projects-i-shipped/"',
+      'const label = "our tools";',
+    ];
+
+    expect(benign.filter(source => prohibitedRouteReferences(source).length > 0)).toEqual([]);
+  });
+
+  it('declares no prohibited route in the site page table', () => {
+    const declared = [HOME_PAGE, ...TRUST_PAGES].flatMap(page => [page.en, page.ko]);
+
+    expect(declared.flatMap(prohibitedRouteReferences)).toEqual([]);
   });
 
   it('never names the old origin', () => {
@@ -391,5 +466,109 @@ describe('rendered source boundary', () => {
       .map(source => source.path);
 
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('privacy commitments', () => {
+  it('promises no retention, deletion or provider practice it has not established', () => {
+    const offenders = privacySurfaces.flatMap(file =>
+      unsupportedPrivacyPromises
+        .filter(pattern => pattern.test(readSource(file)))
+        .map(pattern => `${file}: ${pattern}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('undertakes only to update the disclosure before what it describes changes', () => {
+    expect(readSource('src/pages/privacy.astro')).toMatch(/this page will be updated before/iu);
+    expect(readSource('src/pages/ko/privacy.astro')).toMatch(/적용되기 전에 이 페이지를 먼저/u);
+  });
+
+  it('still tells a reader how to ask a privacy question', () => {
+    for (const file of ['src/pages/privacy.astro', 'src/pages/ko/privacy.astro']) {
+      expect(readSource(file)).toMatch(CONTACT_REFERENCE);
+    }
+  });
+});
+
+describe('editorial evidence standard', () => {
+  it('names both first-party work and primary-source research wherever it states the standard', () => {
+    const missing: string[] = [];
+
+    for (const file of evidenceSurfaces) {
+      const text = readSource(file);
+      // The footer carries both languages; a page carries only its own.
+      const languages = file.startsWith('src/pages/ko/')
+        ? (['ko'] as const)
+        : file.startsWith('src/pages/')
+          ? (['en'] as const)
+          : (['en', 'ko'] as const);
+
+      for (const language of languages) {
+        const claims = evidenceClaims[language];
+        if (!claims.firstParty.test(text)) missing.push(`${file} (${language}): first-party evidence`);
+        if (!claims.primarySource.test(text)) missing.push(`${file} (${language}): primary sources`);
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it('claims nowhere that every article is first-hand operation and nothing else', () => {
+    const offenders = renderedSources.flatMap(source =>
+      exclusiveEvidenceClaims
+        .filter(pattern => pattern.test(source.text))
+        .map(pattern => `${source.path}: ${pattern}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps the review, accuracy and distinct-intent commitments', () => {
+    const policy = readSource('src/pages/editorial-policy.astro');
+    const koreanPolicy = readSource('src/pages/ko/editorial-policy.astro');
+
+    expect(policy).toMatch(/a person (?:checks|reviews)|before an article is published/iu);
+    expect(policy).toMatch(/no duplicate intent|one reader problem/iu);
+    expect(koreanPolicy).toMatch(/사람이/u);
+    expect(koreanPolicy).toMatch(/중복하지 않기|독자의 문제 하나/u);
+  });
+});
+
+describe('analytics consent scope', () => {
+  const banner = () => readSource('src/components/ConsentBanner.astro');
+
+  it('scopes the stored state, the dataset flag and the event to analytics', () => {
+    const text = banner();
+
+    expect(text).toContain('restatolabs.analytics-consent');
+    expect(text).toContain('analyticsConsent');
+    expect(text).toContain('analyticsconsentchange');
+    expect(text).toContain('data-analytics-consent-choice');
+  });
+
+  it('leaves behind no unscoped consent name that advertising could inherit', () => {
+    const text = banner();
+
+    expect(text).not.toMatch(/['"]restatolabs\.consent['"]/u);
+    expect(text).not.toMatch(/dataset\.consent\b/u);
+    expect(text).not.toMatch(/['"]consentchange['"]/u);
+    expect(text).not.toMatch(/['"]data-consent-choice['"]|data-consent-choice=/u);
+  });
+
+  it('says in both languages that the choice does not grant advertising consent', () => {
+    expect(banner()).toMatch(/does not .{0,40}advertis/iu);
+    expect(banner()).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
+  });
+
+  it('says the same on both privacy pages, and names the scoped key', () => {
+    const english = readSource('src/pages/privacy.astro');
+    const korean = readSource('src/pages/ko/privacy.astro');
+
+    expect(english).toContain('restatolabs.analytics-consent');
+    expect(korean).toContain('restatolabs.analytics-consent');
+    expect(english).toMatch(/does not .{0,60}advertis/iu);
+    expect(korean).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
   });
 });

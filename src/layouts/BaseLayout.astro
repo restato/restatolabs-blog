@@ -10,6 +10,7 @@
  */
 
 import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_NAME, absoluteUrl } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import '@/styles/global.css';
@@ -62,8 +63,11 @@ const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main 
     <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
     <meta name="twitter:card" content="summary" />
     {
+      /* `set:html` writes the text verbatim, so the escaping has to happen in
+         the serializer: an author-controlled title carrying `</script>` would
+         otherwise close this element and open an executable one. */
       jsonLd.map(document => (
-        <script type="application/ld+json" is:inline set:html={JSON.stringify(document)} />
+        <script type="application/ld+json" is:inline set:html={serializeJsonLd(document)} />
       ))
     }
   </head>

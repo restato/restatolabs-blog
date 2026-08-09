@@ -30,10 +30,11 @@ const articles = publishedRoutes(projectSiteRoutes(documents).en).sort(
   (left, right) => right.document.data.date.getTime() - left.document.data.date.getTime(),
 );
 
-const title = 'Restato Labs — engineering notes from the systems we run';
+const title = 'Restato Labs — engineering notes from the systems we run and the sources we check';
 const description =
-  'Restato Labs publishes reviewed software engineering articles in English and Korean, '
-  + 'drawn from build pipelines, deployments and developer tooling we operate ourselves.';
+  'Restato Labs publishes reviewed software engineering articles in English and Korean, drawn '
+  + 'from build pipelines, deployments and developer tooling we operate, and from primary sources '
+  + 'we read and verify ourselves.';
 ---
 
 <MainLayout
@@ -46,7 +47,7 @@ const description =
   translationPath={HOME_PAGE.ko}
 >
   <PageShell
-    title="Engineering notes from the systems we run"
+    title="Engineering notes from the systems we run and the sources we check"
     eyebrow="Restato Labs"
     lede={description}
     wide
@@ -54,11 +55,15 @@ const description =
     <section class="prose">
       <h2 class="section-title">What this blog publishes</h2>
       <p>
-        Restato Labs writes about the parts of software work that only become clear once you
-        operate something yourself: build and deployment pipelines, static site delivery, content
-        and routing models, developer tooling, and the working practices around AI-assisted
-        development. An article is published when we have run the thing we are describing and can
-        show what happened.
+        Restato Labs writes about build and deployment pipelines, static site delivery, content and
+        routing models, developer tooling, and the working practices around AI-assisted
+        development. Some of that comes from systems we build and operate ourselves. The rest is
+        careful synthesis of primary sources — official documentation, specifications, changelogs
+        and source code — read and verified rather than repeated.
+      </p>
+      <p>
+        Either way, an article says which kind of evidence it rests on, so you can judge it for
+        yourself.
       </p>
       <p>
         Every topic is published in English and, where a translation is warranted, in Korean. Both

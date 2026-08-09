@@ -1,13 +1,20 @@
 ---
 /**
- * Consent state, and nothing else.
+ * Analytics consent state, and nothing else.
+ *
+ * The scope is in every name deliberately. This control governs *measurement*
+ * only: it is not an advertising consent signal, and a later advertising task
+ * must not read `analyticsConsent` and treat it as permission. Advertising
+ * consent belongs to Google's supported CMP flow, which this release does not
+ * implement.
  *
  * This release loads no analytics and no advertising, so there is nothing here
- * to gate yet. What it does establish is the contract a later task must obey:
- * the visitor's choice is recorded in `localStorage` under one key, mirrored
- * onto `documentElement.dataset.consent`, and announced as a `consentchange`
- * event. A measurement script may only ever start from that state, never from
- * this component.
+ * to gate yet. What it does establish is the contract a later measurement task
+ * must obey: the visitor's choice is recorded in `localStorage` under
+ * `restatolabs.analytics-consent`, mirrored onto
+ * `documentElement.dataset.analyticsConsent`, and announced as an
+ * `analyticsconsentchange` event. A measurement script may only ever start from
+ * that state, never from this component.
  *
  * The banner ships `hidden` and is revealed by script, so a page rendered
  * without JavaScript is complete and correct: no choice is pending, because
@@ -28,7 +35,7 @@ const copy = locale === 'ko'
   ? {
       label: '분석 동의',
       text:
-        '이 사이트는 동의하기 전에는 분석 도구나 광고를 전혀 불러오지 않습니다. 동의하면 방문 통계 측정에만 사용하며, 선택은 이 브라우저에만 저장됩니다.',
+        '이 사이트는 동의하기 전에는 방문 통계 측정 도구를 불러오지 않습니다. 동의하시면 방문 수를 세는 데에만 사용합니다. 이 선택은 광고 동의가 아닙니다. 이 사이트는 광고를 싣지도, 광고 스크립트를 불러오지도 않습니다. 선택은 이 브라우저에만 저장됩니다.',
       privacy: '개인정보 처리방침',
       accept: '동의',
       decline: '거부',
@@ -36,7 +43,9 @@ const copy = locale === 'ko'
   : {
       label: 'Analytics consent',
       text:
-        'This site loads no analytics and no advertising until you allow it. If you accept, measurement is used only to count visits, and your choice is stored in this browser alone.',
+        'This site loads no analytics until you allow it. Accepting turns on visit measurement only. '
+        + 'It does not grant consent for advertising: this site carries no advertising and loads no '
+        + 'advertising script. Your choice is stored in this browser alone.',
       privacy: 'Privacy policy',
       accept: 'Accept',
       decline: 'Decline',
@@ -52,8 +61,10 @@ const copy = locale === 'ko'
       </p>
     </div>
     <div class="consent__actions">
-      <button class="button" type="button" data-consent-choice="granted">{copy.accept}</button>
-      <button class="button button--quiet" type="button" data-consent-choice="denied">
+      <button class="button" type="button" data-analytics-consent-choice="granted">
+        {copy.accept}
+      </button>
+      <button class="button button--quiet" type="button" data-analytics-consent-choice="denied">
         {copy.decline}
       </button>
     </div>
@@ -61,7 +72,11 @@ const copy = locale === 'ko'
 </section>
 
 <script>
-  const STORAGE_KEY = 'restatolabs.consent';
+  /**
+   * Analytics only. Nothing here is an advertising consent signal, and the
+   * names say so, so a later task cannot mistake one for the other.
+   */
+  const STORAGE_KEY = 'restatolabs.analytics-consent';
   const CHOICES = ['granted', 'denied'];
 
   /** Storage is unavailable in some privacy modes; an unreadable choice is no choice. */
@@ -84,8 +99,10 @@ const copy = locale === 'ko'
   }
 
   function apply(choice: string): void {
-    document.documentElement.dataset.consent = choice;
-    document.dispatchEvent(new CustomEvent('consentchange', { detail: { consent: choice } }));
+    document.documentElement.dataset.analyticsConsent = choice;
+    document.dispatchEvent(
+      new CustomEvent('analyticsconsentchange', { detail: { analyticsConsent: choice } }),
+    );
   }
 
   const banner = document.getElementById('consent-banner');
@@ -97,9 +114,11 @@ const copy = locale === 'ko'
     banner.hidden = false;
   }
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-consent-choice]')) {
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-analytics-consent-choice]');
+
+  for (const button of buttons) {
     button.addEventListener('click', () => {
-      const choice = button.dataset.consentChoice;
+      const choice = button.dataset.analyticsConsentChoice;
       if (choice === undefined || !CHOICES.includes(choice)) return;
 
       writeChoice(choice);
