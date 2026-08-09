@@ -1,10 +1,21 @@
 # Deploying the Restato Labs blog
 
-This describes how the blog is built and how a release is proved. It is written
-for whoever performs the deployment; it does not perform it. **Nothing in this
-repository has been deployed yet**, no Cloudflare dashboard has been touched, no
-DNS record has been changed, and no account has been logged into. Every step in
-[Pending](#pending-nothing-below-has-been-done) is still outstanding.
+This describes how the blog is built and how a release is proved. The first
+production deployment was completed on 2026-08-09. Cloudflare Pages serves the
+`master` branch at `https://blog.restatolabs.com`, and the production
+`pages.dev` hostname redirects to that canonical origin while preserving the
+path and query string.
+
+## Current production status
+
+- Pages project: `restatolabs-blog`
+- Production branch: `master`
+- Verified production commit: `12fbaa7c86a40c63da90d91b9f9cf1bc244696d9`
+- Production deployment ID: `c070ffe3-b4e8-4d62-bb08-3df38060b495`
+- Live verification: 63 direct-200 routes and 63 sitemap URLs passed
+- Production domain: DNS, TLS and Pages association active
+- `restatolabs-blog.pages.dev`: 301 redirect active with path and query preservation
+- Preview environment: `PUBLIC_SITE_ENV=preview`, advertising disabled, no production-origin declaration
 
 ## Cloudflare Pages — Git integration settings
 
@@ -132,11 +143,11 @@ fails on:
   `/example/`, and a report that followed one would attest to a URL nobody
   checked;
 - a missing, duplicated or mismatched canonical or title, or a wrong `lang`;
-- structured data that is missing or unparseable, claims a `url` that is not the
-  page canonical, declares an `inLanguage` that contradicts the page, or names a
-  publisher other than Restato Labs — and a `BlogPosting` that does not name
-  Restato Labs as both author and publisher. Static types are held only to the
-  claims they actually make: a `WebSite` is never asked for an author;
+- structured data that is missing or unparseable, declares an `inLanguage` that
+  contradicts the page, or names a publisher other than Restato Labs — and a
+  `BlogPosting` whose `url` is not the page canonical or that does not name
+  Restato Labs as both author and publisher. Site-wide `Organization` and
+  `WebSite` documents may correctly identify the production root;
 - an alternate that is off-origin, unserved or not reciprocated;
 - a sitemap `loc` that is not a canonical on-origin URL (credentials, a query, a
   fragment, a relative path or a non-round-tripping spelling all fail), a
@@ -178,15 +189,19 @@ nothing more, and it does not deploy. Live verification is deliberately not in
 CI: it needs a deployment to exist, and a check that silently passes when there
 is nothing to check is worse than no check.
 
-## Pending: nothing below has been done
+## Launch checklist
 
-- [ ] Log in to the Cloudflare dashboard and create the Pages project.
-- [ ] Connect `restato/restatolabs-blog` and set the settings above.
-- [ ] Configure production and preview environment variables separately.
-- [ ] Add the custom domain `blog.restatolabs.com` and complete DNS.
-- [ ] Confirm the first production deployment builds from `master`.
-- [ ] Run `scripts/verify-live.mjs` against the production origin and keep the report.
+- [x] Create the Cloudflare Pages project and connect `restato/restatolabs-blog`.
+- [x] Configure `master`, `npm run verify`, `dist` and Node 22.17.0.
+- [x] Configure production and preview environment variables separately.
+- [x] Associate `blog.restatolabs.com` through Pages and activate DNS and TLS.
+- [x] Redirect the production `pages.dev` hostname to the canonical domain.
+- [x] Verify the deployed `master` commit against the exact production origin.
 - [ ] Mark `quality` as a required status check on `master`.
+- [ ] Create and connect GA4, Google Search Console and Naver Search Advisor.
+- [ ] Complete the AdSense account-side site review and add only the issued
+  publisher and slot values after approval.
 
-Until every box above is ticked, this site is not deployed and no claim about
-its live behaviour has been verified.
+The unchecked items require repository-admin or external service-account work.
+They do not change the verified Cloudflare deployment status and must not be
+reported as completed until their respective consoles confirm them.
