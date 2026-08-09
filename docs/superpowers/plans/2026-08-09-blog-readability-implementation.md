@@ -76,7 +76,7 @@ python3 /Users/direcision/.codex/skills/ui-ux-pro-max/scripts/search.py \
 
 Retain the generated `design-system/MASTER.md` structure, but replace conflicting recommendations with the exact approved colours, typography, measures, accessibility rules, and anti-patterns from the spec. The resulting document must explicitly say that the approved spec overrides generated suggestions.
 
-- [ ] **Step 2: Write the failing computed-style test**
+- [ ] **Step 2: Write the failing rendered contrast test**
 
 Create `tests/e2e/readability.spec.ts` with this first test:
 
@@ -86,28 +86,28 @@ import { representativeRoutes } from './routes';
 
 const routes = representativeRoutes();
 
-test('uses the approved light design tokens', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto(routes.bilingual.en);
-
-  const values = await page.locator('html').evaluate(element => {
-    const style = getComputedStyle(element);
-    return {
-      canvas: style.getPropertyValue('--color-canvas').trim(),
-      text: style.getPropertyValue('--color-text').trim(),
-      accent: style.getPropertyValue('--color-accent').trim(),
-      shell: style.getPropertyValue('--shell-max').trim(),
-      measure: style.getPropertyValue('--measure-en').trim(),
-    };
-  });
-
-  expect(values).toEqual({
-    canvas: '#fbf7ef',
-    text: '#29231d',
-    accent: '#a24b2a',
-    shell: '75rem',
-    measure: '46rem',
-  });
+test('keeps normal text readable in light and dark colour schemes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(routes.bilingual.en);
+    const contrast = await page.locator('body').evaluate(element => {
+      const parse = (value: string): number[] =>
+        value.match(/[0-9.]+/gu)!.slice(0, 3).map(Number);
+      const luminance = (rgb: number[]): number => {
+        const [red, green, blue] = rgb.map(channel => {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      const style = getComputedStyle(element);
+      const foreground = luminance(parse(style.color));
+      const background = luminance(parse(style.backgroundColor));
+      return (Math.max(foreground, background) + 0.05)
+        / (Math.min(foreground, background) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  }
 });
 ```
 
@@ -116,10 +116,10 @@ test('uses the approved light design tokens', async ({ page }) => {
 Run:
 
 ```bash
-npx playwright test tests/e2e/readability.spec.ts --project=desktop --grep "approved light design tokens"
+npx playwright test tests/e2e/readability.spec.ts --project=desktop --grep "normal text readable"
 ```
 
-Expected: FAIL because the approved semantic property names and values do not exist yet.
+Expected: FAIL in at least one colour scheme because the approved surface/text contract is not applied yet.
 
 - [ ] **Step 4: Replace the root palette and dimensions with semantic roles**
 
@@ -172,7 +172,7 @@ Keep a `@media (prefers-color-scheme: dark)` fallback scoped to `:root:not([data
 Run:
 
 ```bash
-npx playwright test tests/e2e/readability.spec.ts --project=desktop --grep "approved light design tokens"
+npx playwright test tests/e2e/readability.spec.ts --project=desktop --grep "normal text readable"
 npm test -- --run
 ```
 
@@ -210,18 +210,9 @@ Create `src/lib/__tests__/theme.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import {
-  THEME_STORAGE_KEY,
-  isThemePreference,
-  nextThemePreference,
-  resolveTheme,
-} from '../theme';
+import { isThemePreference, nextThemePreference, resolveTheme } from '../theme';
 
 describe('theme preference', () => {
-  it('uses one namespaced storage key', () => {
-    expect(THEME_STORAGE_KEY).toBe('restatolabs.theme');
-  });
-
   it.each(['system', 'light', 'dark'] as const)('accepts %s', value => {
     expect(isThemePreference(value)).toBe(true);
   });
@@ -523,7 +514,7 @@ Create `src/lib/__tests__/articleToc.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { ARTICLE_TOC_MIN_H2, buildArticleToc, shouldShowArticleToc } from '../articleToc';
+import { buildArticleToc, shouldShowArticleToc } from '../articleToc';
 
 describe('article table of contents', () => {
   it('groups h3 headings under the preceding h2 and ignores deeper or orphan headings', () => {
@@ -544,7 +535,6 @@ describe('article table of contents', () => {
       text: `Section ${index}`,
       children: [],
     }));
-    expect(ARTICLE_TOC_MIN_H2).toBe(4);
     expect(shouldShowArticleToc(make(3))).toBe(false);
     expect(shouldShowArticleToc(make(4))).toBe(true);
   });
@@ -750,9 +740,11 @@ test('uses editorial display type and technical body type', async ({ page }) => 
   const fonts = await page.evaluate(() => ({
     title: getComputedStyle(document.querySelector('.page-title')!).fontFamily,
     body: getComputedStyle(document.querySelector('.prose p')!).fontFamily,
+    bodySize: Number.parseFloat(getComputedStyle(document.querySelector('.prose p')!).fontSize),
+    bodyLineHeight: Number.parseFloat(getComputedStyle(document.querySelector('.prose p')!).lineHeight),
   }));
-  expect(fonts.title).toMatch(/Iowan|Palatino|Source Serif|Noto Serif|Georgia/u);
-  expect(fonts.body).toMatch(/system-ui|Segoe UI|Pretendard|Noto Sans/u);
+  expect(fonts.title).not.toBe(fonts.body);
+  expect(fonts.bodyLineHeight / fonts.bodySize).toBeGreaterThanOrEqual(1.7);
 });
 
 test('never creates page-level horizontal overflow', async ({ page }) => {
