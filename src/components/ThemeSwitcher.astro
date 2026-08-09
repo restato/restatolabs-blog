@@ -7,23 +7,34 @@ interface Props {
 
 const { locale } = Astro.props;
 const labels = locale === 'ko'
-  ? { system: '테마: 시스템', light: '테마: 라이트', dark: '테마: 다크' }
-  : { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' };
+  ? {
+      system: { accessible: '테마: 시스템', visible: '시스템' },
+      light: { accessible: '테마: 라이트', visible: '라이트' },
+      dark: { accessible: '테마: 다크', visible: '다크' },
+    }
+  : {
+      system: { accessible: 'Theme: system', visible: 'System' },
+      light: { accessible: 'Theme: light', visible: 'Light' },
+      dark: { accessible: 'Theme: dark', visible: 'Dark' },
+    };
 ---
 
 <button
   class="theme-switcher"
   type="button"
   data-theme-switcher
-  data-system-label={labels.system}
-  data-light-label={labels.light}
-  data-dark-label={labels.dark}
-  aria-label={labels.system}
+  data-system-label={labels.system.accessible}
+  data-light-label={labels.light.accessible}
+  data-dark-label={labels.dark.accessible}
+  data-system-mode={labels.system.visible}
+  data-light-mode={labels.light.visible}
+  data-dark-mode={labels.dark.visible}
+  aria-label={labels.system.accessible}
 >
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M12 3v2m0 14v2M3 12h2m14 0h2m-2.64-6.36-1.42 1.42M6.06 17.94l-1.42 1.42m0-14.78 1.42 1.42m11.52 11.52 1.42 1.42M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" />
   </svg>
-  <span class="visually-hidden" data-theme-label>{labels.system}</span>
+  <span data-theme-label>{labels.system.visible}</span>
 </button>
 
 <script>
@@ -42,12 +53,13 @@ const labels = locale === 'ko'
   function applyTheme(preference: ThemePreference): void {
     const resolved = resolveTheme(preference, media.matches);
     const labelText = button?.dataset[`${preference}Label`] ?? preference;
+    const visibleMode = button?.dataset[`${preference}Mode`] ?? preference;
 
     document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.themePreference = preference;
     button?.setAttribute('data-theme-preference', preference);
     button?.setAttribute('aria-label', labelText);
-    if (label) label.textContent = labelText;
+    if (label) label.textContent = visibleMode;
     document.dispatchEvent(new CustomEvent('themechange', {
       detail: { preference, resolved },
     }));

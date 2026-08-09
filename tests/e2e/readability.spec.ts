@@ -65,13 +65,20 @@ test('restores an explicit dark preference before the page is interactive', asyn
 test('cycles and persists all three labelled theme modes', async ({ page }) => {
   await page.goto('/');
   const switcher = page.getByRole('button', { name: /theme|테마/iu });
+  const visibleMode = switcher.locator('[data-theme-label]');
+
+  await expect(visibleMode).not.toHaveClass(/visually-hidden/u);
+  await expect(visibleMode).toHaveText('System');
 
   await switcher.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'light');
+  await expect(visibleMode).toHaveText('Light');
   await switcher.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark');
+  await expect(visibleMode).toHaveText('Dark');
   await switcher.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
+  await expect(visibleMode).toHaveText('System');
 
   expect(await page.evaluate(() => localStorage.getItem('restatolabs.theme'))).toBe('system');
 });
