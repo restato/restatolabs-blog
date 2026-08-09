@@ -63,7 +63,18 @@ export interface BlogRoute<Doc extends BlogDocument = BlogDocument> {
   sources: readonly string[];
   /** null when the target is planned but no publishable document exists yet. */
   document: Doc | null;
+  /**
+   * The locales that have an attached publishable document, and the only pair
+   * an alternate may be built from. A planned locale with no document, or one
+   * whose document is still a draft, is absent — advertising it would point
+   * `hreflang` at a page that will not be built.
+   */
   pair: BlogTranslationPair<BlogRouteTarget>;
+  /**
+   * Every locale the reviewed inventory plans for this topic, whether or not a
+   * document exists yet. For planning only; never for advertising.
+   */
+  plannedPair: BlogTranslationPair<BlogRouteTarget>;
 }
 
 export interface BlogRouteProjectionInput<Doc extends BlogDocument = BlogDocument> {
@@ -91,28 +102,65 @@ function compareCodePoints(left: string, right: string): number {
   return left > right ? 1 : 0;
 }
 
+/** The reason a locale's segments are not an exact route, or null. */
+function shapeIssue(locale: BlogLocale, segments: string[]): string | null {
+  if (locale === 'ko') {
+    if (segments[1] === 'blog') return 'a Korean targetUrl must not keep the /ko/blog/ prefix';
+    if (segments.length !== 2) return 'a Korean targetUrl must be exactly /ko/<slug>/';
+
+    return null;
+  }
+
+  if (segments[0] === 'blog') return 'an English targetUrl must not keep the /blog/ prefix';
+  if (segments.length !== 1) return 'an English targetUrl must be exactly /<slug>/';
+
+  return null;
+}
+
 /**
- * The locale and slug a target URL publishes, or the reason it cannot.
+ * The locale and slug a target URL publishes, with every reason it is unusable.
  *
- * A URL is usable only when it round-trips through `URL` unchanged, so two
- * spellings can never describe one route.
+ * Independent defects accumulate so one run reports the whole repair list. Two
+ * short-circuits are deliberate, because the later check would otherwise invent
+ * an issue from unreadable input: an unparseable URL has no parts to inspect,
+ * and without a trailing slash the path segments are not a route shape. A
+ * malformed shape likewise means no segment is the slug, so slug validation is
+ * skipped rather than run against the wrong segment.
  */
 function readTarget(
   targetUrl: string,
   language: string,
-): { locale: BlogLocale; slug: string } | string {
+): { target: { locale: BlogLocale; slug: string } | null; issues: string[] } {
   let url: URL;
   try {
     url = new URL(targetUrl);
   } catch {
-    return 'targetUrl must be a canonical absolute URL';
+    return { target: null, issues: ['targetUrl must be a canonical absolute URL'] };
   }
 
-  if (url.toString() !== targetUrl) return 'targetUrl must be a canonical absolute URL';
-  if (url.search !== '' || url.hash !== '') return 'targetUrl must carry no query or fragment';
-  if (url.username !== '' || url.password !== '') return 'targetUrl must carry no credentials';
-  if (url.origin !== BLOG_ORIGIN) return `targetUrl must be served from ${BLOG_ORIGIN}`;
-  if (!url.pathname.endsWith('/')) return 'targetUrl must end with a trailing slash';
+  const issues: string[] = [];
+
+  // A bare "?" or "#" leaves `search` and `hash` empty while still changing the
+  // published URL, so the delimiter is checked on the spelling as well.
+  if (url.search !== '' || url.hash !== '' || targetUrl.includes('?') || targetUrl.includes('#')) {
+    issues.push('targetUrl must carry no query or fragment');
+  }
+
+  // `URL.origin` drops userinfo, so a credential-bearing target would otherwise
+  // pass the origin check while addressing a different request than it appears to.
+  if (url.username !== '' || url.password !== '') issues.push('targetUrl must carry no credentials');
+
+  // Anything that does not round-trip — a default port, an uppercase host,
+  // percent-encoding drift — would let two spellings describe one route.
+  if (url.toString() !== targetUrl) issues.push('targetUrl must be spelled canonically');
+
+  if (url.origin !== BLOG_ORIGIN) issues.push(`targetUrl must be served from ${BLOG_ORIGIN}`);
+
+  if (!url.pathname.endsWith('/')) {
+    issues.push('targetUrl must end with a trailing slash');
+
+    return { target: null, issues };
+  }
 
   const segments = url.pathname.split('/').slice(1, -1);
   const locale: BlogLocale = segments[0] === KOREAN_ROUTE_PREFIX ? 'ko' : 'en';
@@ -120,23 +168,28 @@ function readTarget(
   // The URL decides the locale, so a source filed under the wrong language is
   // reported rather than silently published in the other locale.
   if (language !== locale) {
-    return `language ${JSON.stringify(language)} does not match the ${locale} target `
-      + `${JSON.stringify(targetUrl)}`;
+    issues.push(
+      `language ${JSON.stringify(language)} does not match the ${locale} target `
+        + `${JSON.stringify(targetUrl)}`,
+    );
   }
 
-  if (locale === 'ko') {
-    if (segments[1] === 'blog') return 'a Korean targetUrl must not keep the /ko/blog/ prefix';
-    if (segments.length !== 2) return 'a Korean targetUrl must be exactly /ko/<slug>/';
-  } else {
-    if (segments[0] === 'blog') return 'an English targetUrl must not keep the /blog/ prefix';
-    if (segments.length !== 1) return 'an English targetUrl must be exactly /<slug>/';
+  const shape = shapeIssue(locale, segments);
+  if (shape) {
+    issues.push(shape);
+
+    return { target: null, issues };
   }
 
   const slug = locale === 'ko' ? segments[1]! : segments[0]!;
   const slugIssue = blogSlugIssue(slug);
-  if (slugIssue) return slugIssue;
+  if (slugIssue) {
+    issues.push(slugIssue);
 
-  return { locale, slug };
+    return { target: null, issues };
+  }
+
+  return { target: { locale, slug }, issues };
 }
 
 /**
@@ -176,19 +229,21 @@ function readTargets(
       return;
     }
 
-    const target = readTarget(entry.targetUrl, entry.language);
-    if (typeof target === 'string') {
-      issues.push(`${label}: ${target}`);
-      return;
-    }
+    const { target, issues: targetIssues } = readTarget(entry.targetUrl, entry.language);
+    for (const issue of targetIssues) issues.push(`${label}: ${issue}`);
+    if (!target) return;
 
-    if (entry.translationKey !== null && entry.translationKey !== target.slug) {
+    // Only meaningful once the target slug is known, so it is reported last.
+    const keyDisagrees = entry.translationKey !== null && entry.translationKey !== target.slug;
+    if (keyDisagrees) {
       issues.push(
         `${label}: translationKey ${JSON.stringify(entry.translationKey)} `
           + `does not match target slug ${JSON.stringify(target.slug)}`,
       );
-      return;
     }
+
+    // A defective entry never becomes a route, so its target is not recorded.
+    if (targetIssues.length > 0 || keyDisagrees) return;
 
     const pathname = getBlogRoute(target.locale, target.slug);
     const draft = targets.get(pathname) ?? {
@@ -233,41 +288,49 @@ function readDocuments<Doc extends BlogDocument>(
   documents.forEach((doc, index) => {
     const label = `document ${index} (${doc.id})`;
 
+    // An unreadable id leaves nothing else to check against.
     const parsed = parseStoredBlogId(doc.id);
     if (!parsed) {
       issues.push(`${label}: id must be "<slug>", "en/<slug>" or "ko/<slug>"`);
       return;
     }
 
+    const defects: string[] = [];
+
     const slugIssue = blogSlugIssue(parsed.slug);
-    if (slugIssue) {
-      issues.push(`${label}: ${slugIssue}`);
-      return;
-    }
+    if (slugIssue) defects.push(slugIssue);
 
     const { lang } = doc.data;
     if (lang !== undefined && !isBlogLocale(lang)) {
-      issues.push(`${label}: lang ${JSON.stringify(lang)} must be one of ${BLOG_LOCALES.join(', ')}`);
+      // A language that is not a locale has nothing to compare the storage
+      // prefix to, so the mismatch check below is deliberately skipped.
+      defects.push(`lang ${JSON.stringify(lang)} must be one of ${BLOG_LOCALES.join(', ')}`);
+    } else if (parsed.prefix && lang !== undefined && lang !== parsed.prefix) {
+      defects.push(
+        `lang ${JSON.stringify(lang)} does not match stored locale `
+          + `${JSON.stringify(parsed.prefix)}`,
+      );
+    }
+
+    const { translationKey } = doc.data;
+    if (
+      !slugIssue
+      && translationKey !== undefined
+      && translationKey !== null
+      && translationKey !== parsed.slug
+    ) {
+      defects.push(
+        `translationKey ${JSON.stringify(translationKey)} `
+          + `does not match slug ${JSON.stringify(parsed.slug)}`,
+      );
+    }
+
+    if (defects.length > 0) {
+      for (const defect of defects) issues.push(`${label}: ${defect}`);
       return;
     }
 
     const locale = parsed.prefix ?? (isBlogLocale(lang) ? lang : 'en');
-    if (parsed.prefix && lang !== undefined && lang !== parsed.prefix) {
-      issues.push(
-        `${label}: lang ${JSON.stringify(lang)} does not match stored locale `
-          + `${JSON.stringify(parsed.prefix)}`,
-      );
-      return;
-    }
-
-    const { translationKey } = doc.data;
-    if (translationKey !== undefined && translationKey !== null && translationKey !== parsed.slug) {
-      issues.push(
-        `${label}: translationKey ${JSON.stringify(translationKey)} `
-          + `does not match slug ${JSON.stringify(parsed.slug)}`,
-      );
-      return;
-    }
 
     // A draft is not a route, so it is neither attached nor required to have a
     // reviewed target yet.
@@ -291,17 +354,43 @@ function readDocuments<Doc extends BlogDocument>(
   return byPathname;
 }
 
-/** One pair per topic, holding only the locales that really exist. */
-function readPairs(targets: Map<string, TargetDraft>): Map<string, BlogTranslationPair<BlogRouteTarget>> {
-  const pairs = new Map<string, BlogTranslationPair<BlogRouteTarget>>();
+/**
+ * Two pairs per topic.
+ *
+ * `published` holds only the locales that have an attached publishable
+ * document, because an alternate must address a page that will exist: a
+ * planned-but-unwritten or still-draft translation would otherwise be
+ * advertised as a dead `hreflang`. `planned` holds every locale the reviewed
+ * inventory intends, which is what Task 6 plans against.
+ */
+function readPairs(
+  targets: Map<string, TargetDraft>,
+  publishable: Map<string, unknown>,
+): {
+  published: Map<string, BlogTranslationPair<BlogRouteTarget>>;
+  planned: Map<string, BlogTranslationPair<BlogRouteTarget>>;
+} {
+  const published = new Map<string, BlogTranslationPair<BlogRouteTarget>>();
+  const planned = new Map<string, BlogTranslationPair<BlogRouteTarget>>();
 
   for (const draft of targets.values()) {
-    const pair = pairs.get(draft.slug) ?? { translationKey: draft.slug, slug: draft.slug };
-    pair[draft.locale] = { locale: draft.locale, slug: draft.slug, pathname: draft.pathname };
-    pairs.set(draft.slug, pair);
+    const target: BlogRouteTarget = {
+      locale: draft.locale,
+      slug: draft.slug,
+      pathname: draft.pathname,
+    };
+
+    const plannedPair = planned.get(draft.slug) ?? { translationKey: draft.slug, slug: draft.slug };
+    plannedPair[draft.locale] = target;
+    planned.set(draft.slug, plannedPair);
+
+    const publishedPair = published.get(draft.slug)
+      ?? { translationKey: draft.slug, slug: draft.slug };
+    if (publishable.has(draft.pathname)) publishedPair[draft.locale] = target;
+    published.set(draft.slug, publishedPair);
   }
 
-  return pairs;
+  return { published, planned };
 }
 
 /**
@@ -328,7 +417,7 @@ export function projectBlogRoutes<Doc extends BlogDocument>(
   ];
   if (issues.length > 0) throw new BlogRouteError(issues);
 
-  const pairs = readPairs(targets);
+  const pairs = readPairs(targets, documents);
   const routes = [...targets.values()]
     .sort((left, right) => compareCodePoints(left.slug, right.slug))
     .map(draft => ({
@@ -338,7 +427,8 @@ export function projectBlogRoutes<Doc extends BlogDocument>(
       translationKey: draft.slug,
       sources: [...draft.sources].sort(compareCodePoints),
       document: documents.get(draft.pathname) ?? null,
-      pair: pairs.get(draft.slug)!,
+      pair: pairs.published.get(draft.slug)!,
+      plannedPair: pairs.planned.get(draft.slug)!,
     }));
 
   return {

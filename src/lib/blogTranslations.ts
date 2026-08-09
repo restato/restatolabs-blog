@@ -125,20 +125,44 @@ export function getBlogRoute(locale: BlogLocale, slug: string): string {
 }
 
 /**
- * @throws {BlogRouteError} when the site is not the one origin this blog serves
- * from, so a canonical or alternate URL can never name another host
+ * The site every published URL is resolved against.
+ *
+ * `URL.origin` drops userinfo, so an origin check alone would accept
+ * `https://user:pass@blog.restatolabs.com/` and then emit credential-bearing
+ * canonicals and alternates. Credentials, query, fragment and any path below
+ * the origin root are therefore rejected outright rather than carried along.
+ *
+ * @throws {BlogRouteError} listing every reason the site is unusable
  */
 function resolveSite(site: URL | string): URL {
+  const spelling = site.toString();
+
   let url: URL;
   try {
-    url = new URL(site.toString());
+    url = new URL(spelling);
   } catch {
-    throw new BlogRouteError([`site ${JSON.stringify(String(site))} must be an absolute URL`]);
+    throw new BlogRouteError([`site ${JSON.stringify(spelling)} must be an absolute URL`]);
+  }
+
+  const issues: string[] = [];
+
+  if (url.username !== '' || url.password !== '') issues.push('site must carry no credentials');
+
+  // A bare "?" or "#" leaves `search` and `hash` empty while still changing the
+  // spelling, so the delimiter is checked on the text as well.
+  if (url.search !== '' || url.hash !== '' || spelling.includes('?') || spelling.includes('#')) {
+    issues.push('site must carry no query or fragment');
   }
 
   if (url.origin !== BLOG_ORIGIN) {
-    throw new BlogRouteError([`site origin ${JSON.stringify(url.origin)} must be ${BLOG_ORIGIN}`]);
+    issues.push(`site origin ${JSON.stringify(url.origin)} must be ${BLOG_ORIGIN}`);
   }
+
+  if (url.pathname !== '/') {
+    issues.push(`site pathname ${JSON.stringify(url.pathname)} must be the origin root "/"`);
+  }
+
+  if (issues.length > 0) throw new BlogRouteError(issues);
 
   return url;
 }

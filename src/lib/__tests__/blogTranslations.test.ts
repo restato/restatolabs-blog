@@ -110,6 +110,34 @@ describe('getBlogUrl', () => {
   it('rejects a relative site', () => {
     expect(() => getBlogUrl('en', 'example', '/example/')).toThrow(BlogRouteError);
   });
+
+  it.each([
+    ['https://user@blog.restatolabs.com/', 'site must carry no credentials'],
+    ['https://user:pass@blog.restatolabs.com/', 'site must carry no credentials'],
+    ['https://:pass@blog.restatolabs.com/', 'site must carry no credentials'],
+    ['https://blog.restatolabs.com/?utm=1', 'site must carry no query or fragment'],
+    ['https://blog.restatolabs.com/#top', 'site must carry no query or fragment'],
+    ['https://blog.restatolabs.com/?', 'site must carry no query or fragment'],
+    ['https://blog.restatolabs.com/#', 'site must carry no query or fragment'],
+    ['https://blog.restatolabs.com/base/', 'site pathname "/base/" must be the origin root "/"'],
+  ])('rejects the unusable site %j', (site, reason) => {
+    expect(issuesFor(() => getBlogUrl('en', 'example', site))).toEqual([reason]);
+  });
+
+  it('never lets credentials reach an alternate URL', () => {
+    const credentialled = 'https://user:pass@blog.restatolabs.com/';
+
+    expect(() => getBlogUrl('ko', 'example', credentialled)).toThrow(BlogRouteError);
+    expect(() => getBlogAlternates(pair({ en: 'x', ko: 'y' }), credentialled))
+      .toThrow(BlogRouteError);
+  });
+
+  it('accepts the site with or without a trailing root slash', () => {
+    expect(getBlogUrl('en', 'example', 'https://blog.restatolabs.com/'))
+      .toBe('https://blog.restatolabs.com/example/');
+    expect(getBlogUrl('en', 'example', new URL('https://blog.restatolabs.com')))
+      .toBe('https://blog.restatolabs.com/example/');
+  });
 });
 
 describe('getBlogAlternates', () => {

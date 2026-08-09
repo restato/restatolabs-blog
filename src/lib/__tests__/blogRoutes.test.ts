@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BlogRouteError, getBlogAlternates } from '@/lib/blogTranslations';
 import {
@@ -107,6 +109,10 @@ describe('projectEnglishRoutes', () => {
         pair: {
           translationKey: 'claude-code-setup-guide',
           slug: 'claude-code-setup-guide',
+        },
+        plannedPair: {
+          translationKey: 'claude-code-setup-guide',
+          slug: 'claude-code-setup-guide',
           en: {
             locale: 'en',
             slug: 'claude-code-setup-guide',
@@ -205,8 +211,13 @@ describe('projectKoreanRoutes', () => {
 });
 
 describe('translation pairs', () => {
-  it('produces reciprocal alternates for a complete pair', () => {
-    const projection = projectBlogRoutes({ entries: [entry(), koreanEntry()] });
+  const bothLocales = [entry(), koreanEntry()];
+
+  it('produces reciprocal alternates when both documents are publishable', () => {
+    const projection = projectBlogRoutes({
+      entries: bothLocales,
+      documents: [blogDocument(), blogDocument({ id: 'ko/example' })],
+    });
     const english = projection.en[0];
     const korean = projection.ko[0];
 
@@ -218,17 +229,45 @@ describe('translation pairs', () => {
     ]);
   });
 
-  it('never names a missing locale for an incomplete pair', () => {
-    const routes = projectEnglishRoutes({ entries: [entry()] });
+  it('never advertises a planned locale that has no document yet', () => {
+    const projection = projectBlogRoutes({
+      entries: bothLocales,
+      documents: [blogDocument()],
+    });
 
-    expect(routes[0]?.pair.ko).toBeUndefined();
-    expect(getBlogAlternates(routes[0]!.pair)).toEqual([
+    expect(projection.en[0]?.pair.ko).toBeUndefined();
+    expect(getBlogAlternates(projection.en[0]!.pair)).toEqual([
       { lang: 'en', url: 'https://blog.restatolabs.com/example/' },
     ]);
   });
 
+  it('never advertises a planned locale whose document is still a draft', () => {
+    const projection = projectBlogRoutes({
+      entries: bothLocales,
+      documents: [blogDocument(), blogDocument({ id: 'ko/example', data: { draft: true } })],
+    });
+
+    expect(projection.ko[0]?.document).toBeNull();
+    expect(projection.en[0]?.document).not.toBeNull();
+    expect(projection.en[0]?.pair.ko).toBeUndefined();
+    expect(getBlogAlternates(projection.en[0]!.pair)).toEqual([
+      { lang: 'en', url: 'https://blog.restatolabs.com/example/' },
+    ]);
+  });
+
+  it('advertises nothing at all until a document exists', () => {
+    const routes = projectEnglishRoutes({ entries: [entry()] });
+
+    expect(routes[0]?.document).toBeNull();
+    expect(routes[0]?.pair).toEqual({ translationKey: 'example', slug: 'example' });
+    expect(getBlogAlternates(routes[0]!.pair)).toEqual([]);
+  });
+
   it('never names English for a Korean-only pair', () => {
-    const routes = projectKoreanRoutes({ entries: [koreanEntry()] });
+    const routes = projectKoreanRoutes({
+      entries: [koreanEntry()],
+      documents: [blogDocument({ id: 'ko/example' })],
+    });
 
     expect(routes[0]?.pair.en).toBeUndefined();
     expect(getBlogAlternates(routes[0]!.pair)).toEqual([
@@ -236,14 +275,19 @@ describe('translation pairs', () => {
     ]);
   });
 
-  it('stays incomplete when the Korean half is still a draft', () => {
+  it('keeps the planned pair for a target whose document is still missing', () => {
     const projection = projectBlogRoutes({
-      entries: [entry(), koreanEntry()],
-      documents: [blogDocument(), blogDocument({ id: 'ko/example', data: { draft: true } })],
+      entries: bothLocales,
+      documents: [blogDocument()],
     });
 
-    expect(projection.ko[0]?.document).toBeNull();
-    expect(projection.en[0]?.document).not.toBeNull();
+    expect(projection.en[0]?.plannedPair).toEqual({
+      translationKey: 'example',
+      slug: 'example',
+      en: { locale: 'en', slug: 'example', pathname: '/example/' },
+      ko: { locale: 'ko', slug: 'example', pathname: '/ko/example/' },
+    });
+    expect(projection.ko[0]?.plannedPair).toEqual(projection.en[0]?.plannedPair);
   });
 });
 
@@ -293,7 +337,12 @@ describe('inventory rejection', () => {
     ['https://blog.restatolabs.com/example', 'targetUrl must end with a trailing slash'],
     ['https://blog.restatolabs.com/example/?utm=1', 'targetUrl must carry no query or fragment'],
     ['https://blog.restatolabs.com/example/#top', 'targetUrl must carry no query or fragment'],
+    ['https://blog.restatolabs.com/example/?', 'targetUrl must carry no query or fragment'],
+    ['https://blog.restatolabs.com/example/#', 'targetUrl must carry no query or fragment'],
     ['https://user:pass@blog.restatolabs.com/example/', 'targetUrl must carry no credentials'],
+    ['https://user@blog.restatolabs.com/example/', 'targetUrl must carry no credentials'],
+    ['https://blog.restatolabs.com:443/example/', 'targetUrl must be spelled canonically'],
+    ['https://BLOG.restatolabs.com/example/', 'targetUrl must be spelled canonically'],
     ['/example/', 'targetUrl must be a canonical absolute URL'],
   ])('rejects the malformed target %j', (targetUrl, reason) => {
     expect(issuesFor(() => projectEnglishRoutes({ entries: [entry({ targetUrl })] }))).toEqual([
@@ -353,6 +402,44 @@ describe('inventory rejection', () => {
     expect(issues).toEqual([
       'entry 0 (src/content/blog/en/example.mdx): translationKey "other-key" '
         + 'does not match target slug "example"',
+    ]);
+  });
+
+  it('reports every independent defect of one entry in one pass', () => {
+    const issues = issuesFor(() =>
+      projectEnglishRoutes({
+        entries: [entry({ targetUrl: 'https://restato.github.io/example/?utm=1' })],
+      }));
+
+    expect(issues).toEqual([
+      'entry 0 (src/content/blog/en/example.mdx): targetUrl must carry no query or fragment',
+      'entry 0 (src/content/blog/en/example.mdx): '
+        + 'targetUrl must be served from https://blog.restatolabs.com',
+    ]);
+  });
+
+  it('reports a language disagreement and a retained prefix together', () => {
+    const issues = issuesFor(() =>
+      projectKoreanRoutes({
+        entries: [koreanEntry({ targetUrl: 'https://blog.restatolabs.com/blog/example/' })],
+      }));
+
+    expect(issues).toEqual([
+      'entry 0 (src/content/blog/ko/example.mdx): language "ko" does not match the en target '
+        + '"https://blog.restatolabs.com/blog/example/"',
+      'entry 0 (src/content/blog/ko/example.mdx): '
+        + 'an English targetUrl must not keep the /blog/ prefix',
+    ]);
+  });
+
+  it('stops at a missing trailing slash, because the route shape is then unreadable', () => {
+    const issues = issuesFor(() =>
+      projectEnglishRoutes({
+        entries: [entry({ targetUrl: 'https://blog.restatolabs.com/nested/example' })],
+      }));
+
+    expect(issues).toEqual([
+      'entry 0 (src/content/blog/en/example.mdx): targetUrl must end with a trailing slash',
     ]);
   });
 
@@ -432,6 +519,31 @@ describe('document rejection', () => {
     ]);
   });
 
+  it('reports every independent defect of one document in one pass', () => {
+    const issues = issuesFor(() =>
+      projectBlogRoutes({
+        entries: [entry(), koreanEntry()],
+        documents: [
+          blogDocument({ id: 'ko/example', data: { lang: 'en', translationKey: 'other-key' } }),
+        ],
+      }));
+
+    expect(issues).toEqual([
+      'document 0 (ko/example): lang "en" does not match stored locale "ko"',
+      'document 0 (ko/example): translationKey "other-key" does not match slug "example"',
+    ]);
+  });
+
+  it('stops at an unreadable lang, because the stored locale has nothing to compare to', () => {
+    const issues = issuesFor(() =>
+      projectBlogRoutes({
+        entries: [entry(), koreanEntry()],
+        documents: [blogDocument({ id: 'ko/example', data: { lang: 'jp' } })],
+      }));
+
+    expect(issues).toEqual(['document 0 (ko/example): lang "jp" must be one of en, ko']);
+  });
+
   it('rejects a document id that is nested deeper than one locale segment', () => {
     const issues = issuesFor(() =>
       projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/nested/example' })] }));
@@ -449,5 +561,54 @@ describe('document rejection', () => {
       }));
 
     expect(issues).toEqual(['document 0 (example): lang "jp" must be one of en, ko']);
+  });
+});
+
+describe('the reviewed migration inventory', () => {
+  const inventoryPath = fileURLToPath(
+    new URL('../../../data/content-migration.json', import.meta.url),
+  );
+  const { entries } = JSON.parse(readFileSync(inventoryPath, 'utf8')) as {
+    entries: BlogInventoryEntry[];
+  };
+  const projection = projectBlogRoutes({ entries });
+
+  it('plans the 30 English and 19 Korean targets the review approved', () => {
+    expect(projection.en).toHaveLength(30);
+    expect(projection.ko).toHaveLength(19);
+  });
+
+  it('plans 19 complete bilingual topics', () => {
+    expect(projection.en.filter(route => route.plannedPair.ko).length).toBe(19);
+    expect(projection.ko.every(route => route.plannedPair.en !== undefined)).toBe(true);
+  });
+
+  it('plans every target before any document is copied', () => {
+    const planned = [...projection.en, ...projection.ko];
+
+    expect(planned.every(route => route.document === null)).toBe(true);
+    expect(planned.every(route => route.pair.en === undefined && route.pair.ko === undefined))
+      .toBe(true);
+  });
+
+  it('plans the six merge-only Claude Code guides with every supporting source', () => {
+    const guides = projection.en
+      .filter(route => route.slug.startsWith('claude-code-'))
+      .map(route => [route.pathname, route.sources.length]);
+
+    expect(guides).toEqual([
+      ['/claude-code-comparison-guide/', 4],
+      ['/claude-code-context-model-cost-guide/', 12],
+      ['/claude-code-git-parallel-workflows/', 7],
+      ['/claude-code-hooks-mcp-automation/', 7],
+      ['/claude-code-permissions-security-guide/', 3],
+      ['/claude-code-setup-guide/', 9],
+    ]);
+  });
+
+  it('gives every planned route a unique pathname', () => {
+    const pathnames = [...projection.en, ...projection.ko].map(route => route.pathname);
+
+    expect(new Set(pathnames).size).toBe(pathnames.length);
   });
 });
