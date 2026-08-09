@@ -15,8 +15,8 @@ All counts in this document were calculated from `data/source-content-audit.json
 | Source rows | 143 |
 | English source rows | 116 |
 | Korean source rows | 27 |
-| `keep` | 41 |
-| `merge` | 60 |
+| `keep` | 43 |
+| `merge` | 58 |
 | `archive` | 5 |
 | `remove` | 37 |
 | `first-party` evidence | 25 |
@@ -24,43 +24,45 @@ All counts in this document were calculated from `data/source-content-audit.json
 | `weak` evidence | 63 |
 | `reviewed` editorial status | 143 |
 | `verified` editorial status | 0 |
-| Distinct target topics | 28 |
-| Distinct localized target URLs | 47 |
+| Distinct target topics | 30 |
+| Distinct localized target URLs | 49 |
 
-The 47 localized targets are 28 English URLs and 19 Korean URLs. Topic counting normalizes `/ko/<slug>/` to `/<slug>/`, so a bilingual topic is counted once.
+The 49 localized targets are 30 English URLs and 19 Korean URLs. Topic counting normalizes `/ko/<slug>/` to `/<slug>/`, so a bilingual topic is counted once.
 
 ## Initial editorial topics
 
-The initial inventory contains these 28 target slugs:
+The initial inventory contains these 30 target slugs:
 
-1. `/ai-sdk-7-production-agent-guide/`
-2. `/align-astro-mdx-frontmatter-with-the-live-schema/`
-3. `/arc-note-ad-supported-ai-tarot-case-study/`
-4. `/astro-5-to-7-1-migration-audit/`
-5. `/claude-code-comparison-guide/`
-6. `/claude-code-context-model-cost-guide/`
-7. `/claude-code-git-parallel-workflows/`
-8. `/claude-code-hooks-mcp-automation/`
-9. `/claude-code-permissions-security-guide/`
-10. `/claude-code-setup-guide/`
-11. `/claude-opus-5-migration-copilot-guide/`
-12. `/eve-installable-agent-extensions-guide/`
-13. `/gemini-3-6-flash-migration-guide/`
-14. `/github-content-os-agent-skills-workflow/`
-15. `/github-copilot-code-review-customization-guide/`
-16. `/github-copilot-managed-settings-governance-guide/`
-17. `/github-issues-agent-automation-controls-guide/`
-18. `/github-models-retirement-migration-guide/`
-19. `/gpt-5-6-sol-terra-luna-api-guide/`
-20. `/mcp-2026-07-28-stateless-migration-guide/`
-21. `/one-front-door-many-domain-agents-enterprise/`
-22. `/openai-api-spend-limits-guide/`
-23. `/vercel-ai-gateway-service-tiers-guide/`
-24. `/vercel-blob-waf-security-guide/`
-25. `/vercel-flags-rollout-audit-guide/`
-26. `/vercel-sandbox-dashboard-incident-response-guide/`
-27. `/vercel-workflow-30-minute-step-duration-guide/`
-28. `/yolo-clover-detection-experiments/`
+1. `/ai-gateway-streaming-transcription-guide/`
+2. `/ai-sdk-7-production-agent-guide/`
+3. `/align-astro-mdx-frontmatter-with-the-live-schema/`
+4. `/arc-note-ad-supported-ai-tarot-case-study/`
+5. `/astro-5-to-7-1-migration-audit/`
+6. `/claude-code-comparison-guide/`
+7. `/claude-code-context-model-cost-guide/`
+8. `/claude-code-git-parallel-workflows/`
+9. `/claude-code-hooks-mcp-automation/`
+10. `/claude-code-permissions-security-guide/`
+11. `/claude-code-setup-guide/`
+12. `/claude-opus-5-migration-copilot-guide/`
+13. `/enterprise-llm-model-selection-platform-strategy/`
+14. `/eve-installable-agent-extensions-guide/`
+15. `/gemini-3-6-flash-migration-guide/`
+16. `/github-content-os-agent-skills-workflow/`
+17. `/github-copilot-code-review-customization-guide/`
+18. `/github-copilot-managed-settings-governance-guide/`
+19. `/github-issues-agent-automation-controls-guide/`
+20. `/github-models-retirement-migration-guide/`
+21. `/gpt-5-6-sol-terra-luna-api-guide/`
+22. `/mcp-2026-07-28-stateless-migration-guide/`
+23. `/one-front-door-many-domain-agents-enterprise/`
+24. `/openai-api-spend-limits-guide/`
+25. `/vercel-ai-gateway-service-tiers-guide/`
+26. `/vercel-blob-waf-security-guide/`
+27. `/vercel-flags-rollout-audit-guide/`
+28. `/vercel-sandbox-dashboard-incident-response-guide/`
+29. `/vercel-workflow-30-minute-step-duration-guide/`
+30. `/yolo-clover-detection-experiments/`
 
 English targets use `https://blog.restatolabs.com/<slug>/`; Korean targets use `https://blog.restatolabs.com/ko/<slug>/`. No target retains `/blog/`.
 
@@ -102,9 +104,9 @@ Word count was used only to locate review candidates. Every decision was based o
 
 | Audit group | Total | Keep | Merge | Archive | Remove |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Under 300 audit tokens | 17 | 0 | 2 | 4 | 11 |
-| 300–599 audit tokens | 14 | 1 | 12 | 1 | 0 |
-| Under 600 audit tokens | 31 | 1 | 14 | 5 | 11 |
+| Under 300 whitespace-delimited words | 17 | 0 | 2 | 4 | 11 |
+| 300–599 whitespace-delimited words | 14 | 1 | 12 | 1 | 0 |
+| Under 600 whitespace-delimited words | 31 | 1 | 14 | 5 | 11 |
 
 The one retained sub-600 source is `why-640-beat-768-in-yolo-training.mdx`. It contains a first-party 640-versus-768 experiment with reported mAP and recall results and becomes the primary source for `/yolo-clover-detection-experiments/`. Two related first-party YOLO sources merge into that target. Samples, quote or transcript collections, obsolete starter instructions, excluded game/tool/chat/application notes, unsupported rewrites, and speculative model guides were removed rather than padded. Legitimate early Restato routing, sitemap, and framework history was archived.
 
