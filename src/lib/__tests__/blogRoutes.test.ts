@@ -32,7 +32,7 @@ function koreanEntry(overrides: Partial<BlogInventoryEntry> = {}): BlogInventory
 }
 
 function blogDocument(overrides: Partial<BlogDocument> = {}): BlogDocument {
-  return { id: 'en/example', data: {}, ...overrides };
+  return { id: 'en/example.mdx', data: {}, ...overrides };
 }
 
 /** The reported issues, so a test asserts the reason rather than "it threw". */
@@ -70,8 +70,15 @@ describe('projectEnglishRoutes', () => {
     expect(routes[0]?.document).toBe(copied);
   });
 
+  it('attaches a document stored as markdown rather than MDX', () => {
+    const copied = blogDocument({ id: 'en/example.md' });
+    const routes = projectEnglishRoutes({ entries: [entry()], documents: [copied] });
+
+    expect(routes[0]?.document).toBe(copied);
+  });
+
   it('attaches a root-stored English document', () => {
-    const copied = blogDocument({ id: 'example', data: { lang: 'en' } });
+    const copied = blogDocument({ id: 'example.mdx', data: { lang: 'en' } });
     const routes = projectEnglishRoutes({ entries: [entry()], documents: [copied] });
 
     expect(routes[0]?.document).toBe(copied);
@@ -216,7 +223,7 @@ describe('translation pairs', () => {
   it('produces reciprocal alternates when both documents are publishable', () => {
     const projection = projectBlogRoutes({
       entries: bothLocales,
-      documents: [blogDocument(), blogDocument({ id: 'ko/example' })],
+      documents: [blogDocument(), blogDocument({ id: 'ko/example.mdx' })],
     });
     const english = projection.en[0];
     const korean = projection.ko[0];
@@ -244,7 +251,7 @@ describe('translation pairs', () => {
   it('never advertises a planned locale whose document is still a draft', () => {
     const projection = projectBlogRoutes({
       entries: bothLocales,
-      documents: [blogDocument(), blogDocument({ id: 'ko/example', data: { draft: true } })],
+      documents: [blogDocument(), blogDocument({ id: 'ko/example.mdx', data: { draft: true } })],
     });
 
     expect(projection.ko[0]?.document).toBeNull();
@@ -266,7 +273,7 @@ describe('translation pairs', () => {
   it('never names English for a Korean-only pair', () => {
     const routes = projectKoreanRoutes({
       entries: [koreanEntry()],
-      documents: [blogDocument({ id: 'ko/example' })],
+      documents: [blogDocument({ id: 'ko/example.mdx' })],
     });
 
     expect(routes[0]?.pair.en).toBeUndefined();
@@ -447,13 +454,13 @@ describe('inventory rejection', () => {
     const issues = issuesFor(() =>
       projectEnglishRoutes({
         entries: [entry({ targetUrl: null }), entry({ sourcePath: 'src/content/blog/other.mdx', translationKey: 'wrong' })],
-        documents: [blogDocument({ id: 'en/orphan' })],
+        documents: [blogDocument({ id: 'en/orphan.mdx' })],
       }));
 
     expect(issues).toEqual([
       'entry 0 (src/content/blog/en/example.mdx): disposition "keep" requires a targetUrl',
       'entry 1 (src/content/blog/other.mdx): translationKey "wrong" does not match target slug "example"',
-      'document 0 (en/orphan): no reviewed inventory target for /orphan/',
+      'document 0 (en/orphan.mdx): no reviewed inventory target for /orphan/',
     ]);
   });
 });
@@ -461,15 +468,15 @@ describe('inventory rejection', () => {
 describe('document rejection', () => {
   it('rejects a document with no reviewed inventory target', () => {
     const issues = issuesFor(() =>
-      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/orphan' })] }));
+      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/orphan.mdx' })] }));
 
-    expect(issues).toEqual(['document 0 (en/orphan): no reviewed inventory target for /orphan/']);
+    expect(issues).toEqual(['document 0 (en/orphan.mdx): no reviewed inventory target for /orphan/']);
   });
 
   it('accepts a draft document with no target, because a draft never routes', () => {
     const routes = projectEnglishRoutes({
       entries: [entry()],
-      documents: [blogDocument({ id: 'en/orphan', data: { draft: true } })],
+      documents: [blogDocument({ id: 'en/orphan.mdx', data: { draft: true } })],
     });
 
     expect(routes[0]?.document).toBeNull();
@@ -479,21 +486,21 @@ describe('document rejection', () => {
     const issues = issuesFor(() =>
       projectEnglishRoutes({
         entries: [entry()],
-        documents: [blogDocument(), blogDocument({ id: 'example', data: { lang: 'en' } })],
+        documents: [blogDocument(), blogDocument({ id: 'example.mdx', data: { lang: 'en' } })],
       }));
 
-    expect(issues).toEqual(['duplicate document for /example/: "en/example", "example"']);
+    expect(issues).toEqual(['duplicate document for /example/: "en/example.mdx", "example.mdx"']);
   });
 
   it('rejects a document whose language contradicts its stored locale', () => {
     const issues = issuesFor(() =>
       projectBlogRoutes({
         entries: [entry(), koreanEntry()],
-        documents: [blogDocument({ id: 'ko/example', data: { lang: 'en' } })],
+        documents: [blogDocument({ id: 'ko/example.mdx', data: { lang: 'en' } })],
       }));
 
     expect(issues).toEqual([
-      'document 0 (ko/example): lang "en" does not match stored locale "ko"',
+      'document 0 (ko/example.mdx): lang "en" does not match stored locale "ko"',
     ]);
   });
 
@@ -505,16 +512,16 @@ describe('document rejection', () => {
       }));
 
     expect(issues).toEqual([
-      'document 0 (en/example): translationKey "other-key" does not match slug "example"',
+      'document 0 (en/example.mdx): translationKey "other-key" does not match slug "example"',
     ]);
   });
 
   it('rejects a document id that is not a routable slug', () => {
     const issues = issuesFor(() =>
-      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/Example' })] }));
+      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/Example.mdx' })] }));
 
     expect(issues).toEqual([
-      'document 0 (en/Example): slug "Example" must be lowercase kebab-case with no path '
+      'document 0 (en/Example.mdx): slug "Example" must be lowercase kebab-case with no path '
         + 'separator, dot segment, query, fragment or percent-encoding',
     ]);
   });
@@ -524,13 +531,13 @@ describe('document rejection', () => {
       projectBlogRoutes({
         entries: [entry(), koreanEntry()],
         documents: [
-          blogDocument({ id: 'ko/example', data: { lang: 'en', translationKey: 'other-key' } }),
+          blogDocument({ id: 'ko/example.mdx', data: { lang: 'en', translationKey: 'other-key' } }),
         ],
       }));
 
     expect(issues).toEqual([
-      'document 0 (ko/example): lang "en" does not match stored locale "ko"',
-      'document 0 (ko/example): translationKey "other-key" does not match slug "example"',
+      'document 0 (ko/example.mdx): lang "en" does not match stored locale "ko"',
+      'document 0 (ko/example.mdx): translationKey "other-key" does not match slug "example"',
     ]);
   });
 
@@ -538,18 +545,65 @@ describe('document rejection', () => {
     const issues = issuesFor(() =>
       projectBlogRoutes({
         entries: [entry(), koreanEntry()],
-        documents: [blogDocument({ id: 'ko/example', data: { lang: 'jp' } })],
+        documents: [blogDocument({ id: 'ko/example.mdx', data: { lang: 'jp' } })],
       }));
 
-    expect(issues).toEqual(['document 0 (ko/example): lang "jp" must be one of en, ko']);
+    expect(issues).toEqual(['document 0 (ko/example.mdx): lang "jp" must be one of en, ko']);
   });
 
-  it('rejects a document id that is nested deeper than one locale segment', () => {
+  it.each([
+    'en/nested/example.mdx',
+    'jp/example.mdx',
+    'en/example',
+    'en/example.markdown',
+    'en/example.mdoc',
+    'en/example.txt',
+    'en/example.MDX',
+    'en/example.mdx?draft=1',
+    'en/example.mdx#top',
+    'en/.mdx',
+  ])('rejects the unreadable document id %j', (id) => {
     const issues = issuesFor(() =>
-      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/nested/example' })] }));
+      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id })] }));
 
     expect(issues).toEqual([
-      'document 0 (en/nested/example): id must be "<slug>", "en/<slug>" or "ko/<slug>"',
+      `document 0 (${id}): id must be "<slug>", "en/<slug>" or "ko/<slug>" `
+        + 'followed by one of .md, .mdx',
+    ]);
+  });
+
+  it('rejects a double extension, because only one extension is dropped', () => {
+    const issues = issuesFor(() =>
+      projectEnglishRoutes({
+        entries: [entry()],
+        documents: [blogDocument({ id: 'en/example.mdx.mdx' })],
+      }));
+
+    expect(issues).toEqual([
+      'document 0 (en/example.mdx.mdx): slug "example.mdx" must be lowercase kebab-case with no '
+        + 'path separator, dot segment, query, fragment or percent-encoding',
+    ]);
+  });
+
+  it('rejects a dot segment left behind by the extension', () => {
+    const issues = issuesFor(() =>
+      projectEnglishRoutes({ entries: [entry()], documents: [blogDocument({ id: 'en/...mdx' })] }));
+
+    expect(issues).toEqual([
+      'document 0 (en/...mdx): slug ".." must be lowercase kebab-case with no path separator, '
+        + 'dot segment, query, fragment or percent-encoding',
+    ]);
+  });
+
+  it('rejects a document that would occupy the reserved Korean prefix', () => {
+    const issues = issuesFor(() =>
+      projectKoreanRoutes({
+        entries: [koreanEntry()],
+        documents: [blogDocument({ id: 'ko/ko.mdx', data: { lang: 'ko' } })],
+      }));
+
+    expect(issues).toEqual([
+      'document 0 (ko/ko.mdx): slug "ko" is reserved for the Korean route prefix',
     ]);
   });
 
@@ -557,10 +611,10 @@ describe('document rejection', () => {
     const issues = issuesFor(() =>
       projectEnglishRoutes({
         entries: [entry()],
-        documents: [blogDocument({ id: 'example', data: { lang: 'jp' } })],
+        documents: [blogDocument({ id: 'example.mdx', data: { lang: 'jp' } })],
       }));
 
-    expect(issues).toEqual(['document 0 (example): lang "jp" must be one of en, ko']);
+    expect(issues).toEqual(['document 0 (example.mdx): lang "jp" must be one of en, ko']);
   });
 });
 

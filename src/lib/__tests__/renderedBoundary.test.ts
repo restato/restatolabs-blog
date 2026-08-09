@@ -13,8 +13,15 @@ import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BLOG_ORIGIN } from '@/lib/blogTranslations';
-import { HOME_PAGE, TRUST_PAGES, pagePath } from '@/lib/publisher';
+import { BLOG_ORIGIN, getBlogAlternates, type BlogAlternate } from '@/lib/blogTranslations';
+import {
+  HOME_PAGE,
+  PUBLISHER,
+  TRUST_PAGES,
+  getStaticPageAlternates,
+  pagePath,
+} from '@/lib/publisher';
+import { APPROVED_ARTICLE_ROUTES } from './approvedContent';
 import { presentTenseEnablingClaims } from './consentCopy';
 import { PROHIBITED_ROUTE_NAMESPACES } from './routeBoundary';
 
@@ -40,6 +47,25 @@ interface Page {
 }
 
 let pages: Page[] = [];
+
+/** Every static page this repository declares, in both languages. */
+const STATIC_ROUTES: readonly string[] = [HOME_PAGE, ...TRUST_PAGES]
+  .flatMap(page => [page.en, page.ko]);
+
+/** The article routes the approved documents publish, at this moment in the migration. */
+const ARTICLE_ROUTES: readonly string[] = APPROVED_ARTICLE_ROUTES.map(route => route.pathname);
+
+/**
+ * The `hreflang` set each route must advertise, derived from the same pair the
+ * page builds from rather than restated as a fixed shape: a static page always
+ * has both languages, while an article advertises only the translations that
+ * were actually copied.
+ */
+const EXPECTED_ALTERNATES = new Map<string, readonly BlogAlternate[]>([
+  ...[HOME_PAGE, ...TRUST_PAGES].flatMap(page =>
+    [page.en, page.ko].map(route => [route, getStaticPageAlternates(page)] as const)),
+  ...APPROVED_ARTICLE_ROUTES.map(route => [route.pathname, getBlogAlternates(route.pair)] as const),
+]);
 
 /** Every URL the page hands the browser: links, scripts, images, stylesheets. */
 function referencedUrls(html: string): string[] {
@@ -88,15 +114,26 @@ afterAll(() => {
 });
 
 describe('rendered site boundary', () => {
-  it('builds exactly the declared static pages and no article route', () => {
-    const declared = [HOME_PAGE, ...TRUST_PAGES]
-      .flatMap(page => [page.en, page.ko])
-      .sort();
+  it('builds every declared static page and every approved article, and nothing else', () => {
+    // Equality in both directions, against a list derived from the checked-in
+    // content rather than a count: a missing trust page fails, a copied article
+    // that did not build fails, and so does any route neither list names — which
+    // is how a planned-but-uncopied target is proved not to have been published.
+    expect(pages.map(page => page.route).sort())
+      .toEqual([...STATIC_ROUTES, ...ARTICLE_ROUTES].sort());
+  });
 
-    // Equality in both directions: a missing trust page fails, and so does any
-    // extra route — which is how "no article was published" is proved, because
-    // every reviewed inventory target is still without a document.
-    expect(pages.map(page => page.route).sort()).toEqual(declared);
+  it('publishes English articles at the root and Korean articles below /ko/', () => {
+    const offenders = APPROVED_ARTICLE_ROUTES
+      .filter(route => (route.locale === 'ko'
+        ? !/^\/ko\/[a-z0-9-]+\/$/u.test(route.pathname)
+        : !/^\/[a-z0-9-]+\/$/u.test(route.pathname)))
+      .map(route => `${route.document.id} -> ${route.pathname}`);
+
+    expect(offenders).toEqual([]);
+    // Proved on the build too, so a correct-looking projection that emitted no
+    // file cannot pass this on shape alone.
+    expect(ARTICLE_ROUTES.filter(route => !pages.some(page => page.route === route))).toEqual([]);
   });
 
   it('references no application route and no tag archive', () => {
@@ -138,15 +175,58 @@ describe('rendered site boundary', () => {
   });
 
   it('publishes reciprocal alternates on the production origin', () => {
-    const offenders = pages
-      .filter((page) => {
-        const alternates = [...page.html.matchAll(/hreflang="([^"]*)" href="([^"]*)"/gu)];
-        const languages = alternates.map(match => match[1]);
+    // Compared against the pair the page was built from: a static page must
+    // still advertise en, ko and x-default, while an article may only advertise
+    // the locales whose article was actually copied. An article with no
+    // translation yet therefore names itself alone, and never a dead hreflang.
+    const offenders = pages.flatMap((page) => {
+      const rendered = [...page.html.matchAll(/hreflang="([^"]*)" href="([^"]*)"/gu)]
+        .map(match => `${match[1]}=${match[2]}`);
+      const expected = (EXPECTED_ALTERNATES.get(page.route) ?? [])
+        .map(alternate => `${alternate.lang}=${alternate.url}`);
 
-        return languages.join(',') !== 'en,ko,x-default'
-          || alternates.some(match => !match[2]!.startsWith(`${BLOG_ORIGIN}/`));
-      })
-      .map(page => page.route);
+      if (rendered.some(alternate => !alternate.includes(`=${BLOG_ORIGIN}/`))) {
+        return [`${page.route}: off-origin alternate in ${rendered.join(' ')}`];
+      }
+
+      return rendered.join(' ') === expected.join(' ')
+        ? []
+        : [`${page.route}: ${rendered.join(' ')} != ${expected.join(' ')}`];
+    });
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('emits BlogPosting on every article and on no other page', () => {
+    const articles = new Set(ARTICLE_ROUTES);
+
+    const offenders = pages.flatMap((page) => {
+      const postings = [...page.html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu,
+      )]
+        .map(script => JSON.parse(script[1]!) as Record<string, unknown>)
+        .filter(document => document['@type'] === 'BlogPosting');
+
+      if (!articles.has(page.route)) {
+        return postings.length === 0 ? [] : [`${page.route}: a static page claims BlogPosting`];
+      }
+
+      if (postings.length !== 1) return [`${page.route}: ${postings.length} BlogPosting documents`];
+
+      const posting = postings[0]!;
+      const url = `${BLOG_ORIGIN}${page.route}`;
+      const identity = [posting.author, posting.publisher] as { name?: unknown }[];
+      const defects = [
+        posting.url === url ? null : `url ${String(posting.url)}`,
+        posting.mainEntityOfPage === url ? null : `mainEntityOfPage ${String(posting.mainEntityOfPage)}`,
+        posting.inLanguage === (page.route.startsWith('/ko/') ? 'ko' : 'en')
+          ? null
+          : `inLanguage ${String(posting.inLanguage)}`,
+        identity.every(party => party?.name === PUBLISHER.name) ? null : 'publisher identity',
+      ].filter(defect => defect !== null);
+
+      return defects.map(defect => `${page.route}: ${defect}`);
+    });
 
     expect(offenders).toEqual([]);
   });
