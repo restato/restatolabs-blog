@@ -160,6 +160,34 @@ describe('validateMigrationInventory', () => {
     ]);
   });
 
+  it('rejects an old URL that smuggles credentials past the host check', () => {
+    const entries = [
+      englishEntry({
+        oldUrl: 'https://user:pass@restato.github.io/blog/ai-sdk-7-production-agent-guide/',
+      }),
+    ];
+
+    expect(issuesFor(entries)).toEqual([expect.stringContaining('oldUrl')]);
+  });
+
+  it('rejects an old URL carrying a username alone', () => {
+    const entries = [
+      englishEntry({ oldUrl: 'https://user@restato.github.io/blog/ai-sdk-7-production-agent-guide/' }),
+    ];
+
+    expect(issuesFor(entries)).toEqual([expect.stringContaining('oldUrl')]);
+  });
+
+  it('rejects a target URL that smuggles credentials past the host check', () => {
+    const entries = [
+      englishEntry({
+        targetUrl: 'https://user:pass@blog.restatolabs.com/ai-sdk-7-production-agent-guide/',
+      }),
+    ];
+
+    expect(issuesFor(entries)).toEqual([expect.stringContaining('targetUrl')]);
+  });
+
   it('rejects an old URL outside the two blog prefixes', () => {
     expect(issuesFor([englishEntry({ oldUrl: 'https://restato.github.io/tools/age/' })])).toEqual([
       expect.stringContaining('oldUrl'),
@@ -205,6 +233,22 @@ describe('validateMigrationInventory', () => {
   it('rejects a Korean target that keeps the /ko/blog/ prefix', () => {
     const entries = [
       koreanEntry({ targetUrl: 'https://blog.restatolabs.com/ko/blog/ai-sdk-7-production-agent-guide/' }),
+    ];
+
+    expect(issuesFor(entries)).toEqual([expect.stringContaining('targetUrl')]);
+  });
+
+  it('rejects an English target nested below the site root', () => {
+    const entries = [
+      englishEntry({ targetUrl: 'https://blog.restatolabs.com/guides/ai-sdk-7-production-agent-guide/' }),
+    ];
+
+    expect(issuesFor(entries)).toEqual([expect.stringContaining('targetUrl')]);
+  });
+
+  it('rejects a Korean target nested below /ko/', () => {
+    const entries = [
+      koreanEntry({ targetUrl: 'https://blog.restatolabs.com/ko/guides/ai-sdk-7-production-agent-guide/' }),
     ];
 
     expect(issuesFor(entries)).toEqual([expect.stringContaining('targetUrl')]);
@@ -405,6 +449,12 @@ describe('destinationForOldPath', () => {
     const migrated = 'https://blog.restatolabs.com/blog/ai-sdk-7-production-agent-guide/';
 
     expect(destinationForOldPath(entries, migrated)).toBeNull();
+  });
+
+  it('returns null for a full URL that hides credentials behind the old host', () => {
+    const spoofed = 'https://user:pass@restato.github.io/blog/ai-sdk-7-production-agent-guide/';
+
+    expect(destinationForOldPath(entries, spoofed)).toBeNull();
   });
 
   it('returns null for an archived entry', () => {

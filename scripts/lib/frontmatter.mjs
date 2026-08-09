@@ -147,6 +147,12 @@ function readFlowSequence(raw, line) {
   if (quote !== '') throw new FrontmatterError(`line ${line}: unterminated quote in a flow sequence`);
   items.push(current);
 
+  // `[a,,b]`, `[,a]` and `[a,]` are ambiguous rather than empty-valued, and
+  // guessing at them would break the fail-rather-than-guess contract.
+  if (items.some(item => item.trim() === '')) {
+    throw new FrontmatterError(`line ${line}: flow sequence has an empty item`);
+  }
+
   return items.map(item => readScalar(item.trim(), line));
 }
 

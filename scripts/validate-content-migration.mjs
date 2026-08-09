@@ -19,12 +19,12 @@ import { fileURLToPath } from 'node:url';
 import {
   MigrationInventoryError,
   compareAuditToInventory,
+  isFullCommitSha,
   validateMigrationInventory,
 } from './lib/migration-inventory.mjs';
+import { validateSourceAudit } from './lib/source-audit.mjs';
 
 const USAGE = 'usage: node scripts/validate-content-migration.mjs [--audit <file>] [--inventory <file>]';
-const FULL_SHA = /^[0-9a-f]{40}$/u;
-
 /** Wrong invocation, or a file that is missing, unreadable or malformed. */
 const EXIT_USAGE = 2;
 /** Both files were read, but the inventory does not satisfy the contract. */
@@ -97,51 +97,35 @@ function readJsonObject(path) {
 }
 
 /**
+ * The inventory is hand-edited, so its envelope is checked here and every entry
+ * is checked by `validateMigrationInventory` below.
+ *
  * @param {string} path
  * @param {Record<string, unknown>} document
- * @param {'rows' | 'entries'} field
  * @returns {Record<string, unknown>[]}
  */
-function readList(path, document, field) {
-  const list = document[field];
-  if (!Array.isArray(list)) fail(EXIT_USAGE, `${path} must hold a "${field}" array`);
-  if (typeof document.sourceCommit !== 'string' || !FULL_SHA.test(document.sourceCommit)) {
+function readInventoryEntries(path, document) {
+  if (!Array.isArray(document.entries)) fail(EXIT_USAGE, `${path} must hold an "entries" array`);
+  if (!isFullCommitSha(document.sourceCommit)) {
     fail(EXIT_USAGE, `${path} must record a full 40-character lowercase "sourceCommit"`);
   }
 
-  return /** @type {Record<string, unknown>[]} */ (list);
-}
-
-/**
- * The audit is generated, so this only guards against being pointed at an
- * unrelated JSON file rather than against a bad generator.
- *
- * @param {string} path
- * @param {Record<string, unknown>[]} rows
- */
-function assertAuditRowShape(path, rows) {
-  const malformed = rows.filter(
-    row =>
-      typeof row?.sourcePath !== 'string' ||
-      typeof row?.oldUrl !== 'string' ||
-      typeof row?.language !== 'string' ||
-      !(row?.translationKey === null || typeof row?.translationKey === 'string'),
-  );
-
-  if (malformed.length > 0) {
-    fail(EXIT_USAGE, `${path} holds ${malformed.length} row(s) that are not source audit rows`);
-  }
+  return /** @type {Record<string, unknown>[]} */ (document.entries);
 }
 
 function main() {
   const options = parseOptions(process.argv.slice(2));
 
   const auditDocument = readJsonObject(options.audit);
-  const rows = readList(options.audit, auditDocument, 'rows');
-  assertAuditRowShape(options.audit, rows);
+  const auditIssues = validateSourceAudit(auditDocument);
+  if (auditIssues.length > 0) {
+    fail(EXIT_USAGE, `${options.audit} is not a source content audit:\n  ${auditIssues.join('\n  ')}`);
+  }
+
+  const rows = /** @type {Record<string, unknown>[]} */ (auditDocument.rows);
 
   const inventoryDocument = readJsonObject(options.inventory);
-  const entries = readList(options.inventory, inventoryDocument, 'entries');
+  const entries = readInventoryEntries(options.inventory, inventoryDocument);
 
   /** @type {string[]} */
   const issues = [];

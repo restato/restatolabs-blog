@@ -1,5 +1,16 @@
 import { FrontmatterError, parseFrontmatter } from './frontmatter.mjs';
-import { OLD_ORIGIN } from './migration-inventory.mjs';
+import {
+  LANGUAGES,
+  OLD_ORIGIN,
+  compareCodePoints,
+  isFullCommitSha,
+  isNonBlankString,
+  isNonNegativeInteger,
+  isPlainObject,
+  isSourcePath,
+  isTranslationKey,
+  oldUrlIssue,
+} from './migration-inventory.mjs';
 
 /** Where the old blog stored every article. */
 export const CONTENT_ROOT = 'src/content/blog';
@@ -8,7 +19,32 @@ export const CONTENT_ROOT = 'src/content/blog';
 export const PAIRED_DIRECTORIES = ['en', 'ko'];
 
 /** The languages the new blog publishes. */
-const AUDITABLE_LANGUAGES = ['en', 'ko'];
+const AUDITABLE_LANGUAGES = LANGUAGES;
+
+/** The only tool allowed to have produced an audit artifact. */
+export const AUDIT_GENERATOR = 'scripts/audit-source-content.mjs';
+
+/** The audit envelope, exactly: no missing key and no extra key. */
+export const AUDIT_FIELDS = [
+  'generator',
+  'sourceCommit',
+  'contentRoot',
+  'oldOrigin',
+  'rowCount',
+  'rows',
+];
+
+/** Every field an audit row carries, exactly. */
+export const AUDIT_ROW_FIELDS = [
+  'sourcePath',
+  'oldUrl',
+  'language',
+  'translationKey',
+  'title',
+  'description',
+  'wordCount',
+  'titleTokens',
+];
 
 const DOCUMENT_EXTENSION = /\.mdx?$/u;
 const HANGUL = /\p{Script=Hangul}/u;
@@ -30,19 +66,6 @@ export class SourceAuditError extends Error {
 /** @param {string} path a repository-relative POSIX path */
 export function isAuditableSourcePath(path) {
   return path.startsWith(`${CONTENT_ROOT}/`) && DOCUMENT_EXTENSION.test(path);
-}
-
-/**
- * Code-point ordering, not `localeCompare`: the audit has to sort the same way
- * under every ICU build and locale.
- *
- * @param {string} left
- * @param {string} right
- */
-function compareCodePoints(left, right) {
-  if (left < right) return -1;
-
-  return left > right ? 1 : 0;
 }
 
 /**
@@ -215,4 +238,119 @@ export function buildAuditRows(documents) {
   if (issues.length > 0) throw new SourceAuditError(issues);
 
   return rows;
+}
+
+/**
+ * @param {Record<string, unknown>} row
+ * @param {(issue: string) => void} report
+ */
+function checkAuditRowFields(row, report) {
+  for (const field of Object.keys(row)) {
+    if (!AUDIT_ROW_FIELDS.includes(field)) report(`unknown field "${field}"`);
+  }
+
+  const missing = AUDIT_ROW_FIELDS.filter(field => !Object.hasOwn(row, field));
+  for (const field of missing) report(`missing field "${field}"`);
+  if (missing.length > 0) return;
+
+  if (!isSourcePath(row.sourcePath)) {
+    report('sourcePath must be a repository path under src/content/blog ending in .md or .mdx');
+  }
+
+  const urlIssue = oldUrlIssue(row.oldUrl);
+  if (urlIssue) report(urlIssue);
+
+  if (typeof row.language !== 'string' || !AUDITABLE_LANGUAGES.includes(row.language)) {
+    report(`language must be one of ${AUDITABLE_LANGUAGES.join(', ')}`);
+  }
+
+  if (row.translationKey !== null && !isTranslationKey(row.translationKey)) {
+    report('translationKey must be null or a kebab-case slug');
+  }
+
+  if (!isNonBlankString(row.title)) report('title must be a non-blank string');
+  if (!isNonBlankString(row.description)) report('description must be a non-blank string');
+  if (!isNonNegativeInteger(row.wordCount)) report('wordCount must be a non-negative integer');
+
+  if (!Array.isArray(row.titleTokens)) {
+    report('titleTokens must be an array');
+    return;
+  }
+
+  if (!row.titleTokens.every(isNonBlankString)) {
+    report('titleTokens must hold only non-blank strings');
+    return;
+  }
+
+  if (new Set(row.titleTokens).size !== row.titleTokens.length) {
+    report('titleTokens must not repeat a token');
+  }
+
+  const ordered = [...row.titleTokens].sort(compareCodePoints);
+  if (ordered.join(' ') !== row.titleTokens.join(' ')) {
+    report('titleTokens must be sorted by code point so the audit stays deterministic');
+  }
+}
+
+/**
+ * Checks a parsed audit artifact against the contract
+ * `scripts/audit-source-content.mjs` emits, before anything compares it to the
+ * editorial inventory. A malformed audit means the wrong file was supplied or
+ * the generator drifted; either way the comparison below it would be
+ * meaningless.
+ *
+ * @param {Record<string, unknown>} audit
+ * @returns {string[]} every issue found, in a deterministic order
+ */
+export function validateSourceAudit(audit) {
+  /** @type {string[]} */
+  const issues = [];
+
+  for (const field of Object.keys(audit)) {
+    if (!AUDIT_FIELDS.includes(field)) issues.push(`unknown field "${field}"`);
+  }
+
+  for (const field of AUDIT_FIELDS) {
+    if (!Object.hasOwn(audit, field)) issues.push(`missing field "${field}"`);
+  }
+
+  if (Object.hasOwn(audit, 'generator') && audit.generator !== AUDIT_GENERATOR) {
+    issues.push(`generator must be "${AUDIT_GENERATOR}"`);
+  }
+
+  if (Object.hasOwn(audit, 'sourceCommit') && !isFullCommitSha(audit.sourceCommit)) {
+    issues.push('sourceCommit must be a full 40-character lowercase commit SHA');
+  }
+
+  if (Object.hasOwn(audit, 'contentRoot') && audit.contentRoot !== CONTENT_ROOT) {
+    issues.push(`contentRoot must be "${CONTENT_ROOT}"`);
+  }
+
+  if (Object.hasOwn(audit, 'oldOrigin') && audit.oldOrigin !== OLD_ORIGIN) {
+    issues.push(`oldOrigin must be "${OLD_ORIGIN}"`);
+  }
+
+  if (Object.hasOwn(audit, 'rowCount') && !isNonNegativeInteger(audit.rowCount)) {
+    issues.push('rowCount must be a non-negative integer');
+  }
+
+  if (!Array.isArray(audit.rows)) {
+    if (Object.hasOwn(audit, 'rows')) issues.push('rows must be an array');
+    return issues;
+  }
+
+  if (isNonNegativeInteger(audit.rowCount) && audit.rowCount !== audit.rows.length) {
+    issues.push(`rowCount is ${audit.rowCount} but ${audit.rows.length} row(s) are present`);
+  }
+
+  audit.rows.forEach((row, index) => {
+    if (!isPlainObject(row)) {
+      issues.push(`row[${index}]: must be an object`);
+      return;
+    }
+
+    checkAuditRowFields(row, issue => issues.push(`row[${index}]: ${issue}`));
+  });
+
+  return issues;
 }

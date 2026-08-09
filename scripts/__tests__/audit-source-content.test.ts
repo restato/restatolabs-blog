@@ -309,6 +309,28 @@ describe('audit-source-content CLI content failures', () => {
     expect(result.stderr).toMatch(/block-scalar\.mdx/u);
   });
 
+  it.each([
+    ['leading', '[, "astro", "blog"]'],
+    ['interior', '["astro", , "blog"]'],
+    ['trailing', '["astro", "blog", ]'],
+  ])('refuses a flow sequence with a %s empty item', (_position, sequence) => {
+    const result = auditFixture({
+      'src/content/blog/empty-tag.mdx': LEGACY_POST.replace('tags: ["astro", "blog"]', `tags: ${sequence}`),
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/empty-tag\.mdx/u);
+  });
+
+  it('still reads an empty flow sequence', () => {
+    const result = auditFixture({
+      'src/content/blog/no-tags.mdx': LEGACY_POST.replace('tags: ["astro", "blog"]', 'tags: []'),
+    });
+
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).rowCount).toBe(1);
+  });
+
   it('refuses a draft, which the old router never published', () => {
     const result = auditFixture({
       'src/content/blog/unpublished.mdx': `---

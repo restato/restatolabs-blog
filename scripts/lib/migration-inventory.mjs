@@ -43,6 +43,53 @@ const SOURCE_PATH_PATTERN =
 const TRANSLATION_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 
+/**
+ * Shared with the source audit contract so a path, key or commit means the same
+ * thing in both artifacts.
+ *
+ * @param {unknown} value
+ */
+export function isSourcePath(value) {
+  return typeof value === 'string' && SOURCE_PATH_PATTERN.test(value);
+}
+
+/** @param {unknown} value */
+export function isTranslationKey(value) {
+  return typeof value === 'string' && TRANSLATION_KEY_PATTERN.test(value);
+}
+
+/** @param {unknown} value */
+export function isFullCommitSha(value) {
+  return typeof value === 'string' && FULL_SHA_PATTERN.test(value);
+}
+
+/** @param {unknown} value */
+export function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** @param {unknown} value */
+export function isNonNegativeInteger(value) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+/** @param {unknown} value */
+export function isNonBlankString(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
+ * Code-point ordering, so a check reads the same under every ICU build.
+ *
+ * @param {string} left
+ * @param {string} right
+ */
+export function compareCodePoints(left, right) {
+  if (left < right) return -1;
+
+  return left > right ? 1 : 0;
+}
+
 /** Raised with every issue found, so one run reports the whole repair list. */
 export class MigrationInventoryError extends Error {
   /** @param {string[]} issues */
@@ -54,20 +101,19 @@ export class MigrationInventoryError extends Error {
   }
 }
 
-/** @param {unknown} value */
-function isPlainObject(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /**
  * A URL is usable only when it round-trips through `URL` unchanged: that rules
  * out `//` runs, uppercase hosts, default ports and percent-encoding drift, so
  * two entries cannot describe one route in two spellings.
  *
+ * Userinfo is rejected outright. `URL.origin` drops it, so
+ * `https://user:pass@restato.github.io/blog/x/` would otherwise pass an origin
+ * check while addressing a different request than it appears to.
+ *
  * @param {unknown} value
  * @returns {URL | null}
  */
-function canonicalUrl(value) {
+export function canonicalUrl(value) {
   if (typeof value !== 'string') return null;
 
   let url;
@@ -79,6 +125,7 @@ function canonicalUrl(value) {
 
   if (url.toString() !== value) return null;
   if (url.search !== '' || url.hash !== '') return null;
+  if (url.username !== '' || url.password !== '') return null;
 
   return url;
 }
@@ -95,9 +142,11 @@ function hasCleanSegments(pathname) {
  * @param {unknown} value
  * @returns {string | null} the reason it is not a publishable old URL
  */
-function oldUrlIssue(value) {
+export function oldUrlIssue(value) {
   const url = canonicalUrl(value);
-  if (!url) return `oldUrl must be a canonical absolute URL without a query or fragment`;
+  if (!url) {
+    return 'oldUrl must be a canonical absolute URL with no query, fragment or credentials';
+  }
   if (url.origin !== OLD_ORIGIN) return `oldUrl must be served from ${OLD_ORIGIN}`;
   if (!url.pathname.endsWith('/')) return 'oldUrl must end with a trailing slash';
   if (!hasCleanSegments(url.pathname)) return 'oldUrl must not contain empty or relative segments';
@@ -110,8 +159,9 @@ function oldUrlIssue(value) {
 }
 
 /**
- * English articles move to the site root and Korean articles to `/ko/`; neither
- * keeps the old `/blog/` segment.
+ * The new blog serves English articles at `/<slug>/` and Korean articles at
+ * `/ko/<slug>/`. Both are exact shapes: no deeper nesting, and neither keeps the
+ * old `/blog/` segment.
  *
  * @param {unknown} value
  * @param {unknown} language
@@ -119,7 +169,9 @@ function oldUrlIssue(value) {
  */
 function targetUrlIssue(value, language) {
   const url = canonicalUrl(value);
-  if (!url) return 'targetUrl must be a canonical absolute URL without a query or fragment';
+  if (!url) {
+    return 'targetUrl must be a canonical absolute URL with no query, fragment or credentials';
+  }
   if (url.origin !== NEW_ORIGIN) return `targetUrl must be served from ${NEW_ORIGIN}`;
   if (!url.pathname.endsWith('/')) return 'targetUrl must end with a trailing slash';
   if (!hasCleanSegments(url.pathname)) {
@@ -129,15 +181,15 @@ function targetUrlIssue(value, language) {
   const segments = url.pathname.split('/').slice(1, -1);
   if (language === 'ko') {
     if (segments[0] !== 'ko') return 'a Korean targetUrl must live under /ko/';
-    if (segments.length < 2) return 'a Korean targetUrl must address an article, not /ko/';
     if (segments[1] === 'blog') return 'a Korean targetUrl must not keep the /ko/blog/ prefix';
+    if (segments.length !== 2) return 'a Korean targetUrl must be exactly /ko/<slug>/';
 
     return null;
   }
 
-  if (segments.length < 1) return 'an English targetUrl must address an article, not the site root';
   if (segments[0] === 'ko') return 'an English targetUrl must not live under /ko/';
   if (segments[0] === 'blog') return 'an English targetUrl must not keep the /blog/ prefix';
+  if (segments.length !== 1) return 'an English targetUrl must be exactly /<slug>/';
 
   return null;
 }
@@ -155,7 +207,7 @@ function checkEntryFields(entry, report) {
   for (const field of missing) report(`missing field "${field}"`);
   if (missing.length > 0) return;
 
-  if (typeof entry.sourcePath !== 'string' || !SOURCE_PATH_PATTERN.test(entry.sourcePath)) {
+  if (!isSourcePath(entry.sourcePath)) {
     report('sourcePath must be a repository path under src/content/blog ending in .md or .mdx');
   }
 
@@ -163,10 +215,7 @@ function checkEntryFields(entry, report) {
     report(`language must be one of ${LANGUAGES.join(', ')}`);
   }
 
-  if (
-    entry.translationKey !== null &&
-    (typeof entry.translationKey !== 'string' || !TRANSLATION_KEY_PATTERN.test(entry.translationKey))
-  ) {
+  if (entry.translationKey !== null && !isTranslationKey(entry.translationKey)) {
     report('translationKey must be null or a kebab-case slug');
   }
 
@@ -192,7 +241,7 @@ function checkEntryFields(entry, report) {
     report(`rationale must be at least ${MIN_RATIONALE_LENGTH} characters of prose`);
   }
 
-  if (typeof entry.sourceCommit !== 'string' || !FULL_SHA_PATTERN.test(entry.sourceCommit)) {
+  if (!isFullCommitSha(entry.sourceCommit)) {
     report('sourceCommit must be a full 40-character lowercase commit SHA');
   }
 
@@ -215,9 +264,10 @@ function checkEntryFields(entry, report) {
  * @param {string} field
  * @param {(entry: Record<string, unknown>) => unknown} select
  * @param {string} label
+ * @param {string} [positionLabel]
  * @returns {string[]}
  */
-function duplicateIssues(candidates, field, select, label) {
+function duplicateIssues(candidates, field, select, label, positionLabel = 'entries') {
   /** @type {Map<string, number[]>} */
   const positions = new Map();
 
@@ -229,7 +279,10 @@ function duplicateIssues(candidates, field, select, label) {
 
   return [...positions.entries()]
     .filter(([, indexes]) => indexes.length > 1)
-    .map(([value, indexes]) => `${label} ${field} "${value}" at entries ${indexes.join(', ')}`);
+    .map(
+      ([value, indexes]) =>
+        `${label} ${field} "${value}" at ${positionLabel} ${indexes.join(', ')}`,
+    );
 }
 
 /**
@@ -286,14 +339,8 @@ function normalizeOldPathname(pathname) {
   let value = pathname.split('#')[0].split('?')[0];
 
   if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(value)) {
-    let url;
-    try {
-      url = new URL(value);
-    } catch {
-      return null;
-    }
-
-    if (url.origin !== OLD_ORIGIN) return null;
+    const url = canonicalUrl(value);
+    if (url === null || url.origin !== OLD_ORIGIN) return null;
     value = url.pathname;
   }
 
@@ -334,6 +381,18 @@ export function destinationForOldPath(entries, pathname) {
 export function compareAuditToInventory(rows, entries) {
   /** @type {string[]} */
   const issues = [];
+
+  // A repeated audit row would otherwise let one entry stand in for two
+  // documents, which reads as full coverage while one document is unmapped.
+  const positioned = rows.map((entry, index) => ({
+    entry: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (entry)),
+    index,
+  }));
+  issues.push(
+    ...duplicateIssues(positioned, 'sourcePath', row => row.sourcePath, 'duplicate audited', 'rows'),
+    ...duplicateIssues(positioned, 'oldUrl', row => row.oldUrl, 'duplicate audited', 'rows'),
+  );
+
   const byPath = new Map(entries.map(entry => [entry.sourcePath, entry]));
 
   for (const row of rows) {
