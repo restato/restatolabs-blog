@@ -1,0 +1,109 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  PUBLISHER,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+
+const locale = 'en' as const;
+const page = trustPage('terms');
+const description =
+  'The terms that apply to reading and reusing what is published on this blog, including '
+  + 'copyright, liability and external links.';
+---
+
+<MainLayout
+  title="Terms of use"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Terms of use" eyebrow="Terms" lede={description}>
+    <section class="prose">
+      <p><strong>Last reviewed:</strong> 9 August 2026.</p>
+      <p>
+        These terms apply to <a href={PUBLISHER.url}>{PUBLISHER.url}</a>, published by
+        {SITE_NAME}. By reading the site you accept them. If you do not, please do not use the
+        site.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Copyright</h2>
+      <p>
+        Articles, translations and images on this site are © {SITE_NAME} unless the page states
+        otherwise. You may quote a short passage with attribution and a link to the page you took
+        it from. Republishing an article in full, translating it for publication elsewhere, or
+        using it to train a model requires written permission — ask at
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+      <p>
+        Code samples are published so that you can adapt them in your own work. If you need
+        explicit licensing terms for a sample, ask and we will state them for that article.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Third-party names</h2>
+      <p>
+        Product names, service names and trademarks mentioned in articles belong to their owners.
+        Mentioning a product is not a claim of affiliation with, sponsorship by, or endorsement
+        from its owner, in either direction.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">No warranty</h2>
+      <p>
+        The content is published as it is, without warranty of any kind. Software changes, and an
+        article describes what we observed in the environment and versions it names, or what its
+        sources said when we checked them. You are responsible for testing anything you take from
+        here before you rely on it.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Liability</h2>
+      <p>
+        To the extent permitted by law, {SITE_NAME} is not liable for loss or damage arising from
+        the use of, or reliance on, anything published here — including lost data, downtime or lost
+        profit. Nothing in these terms limits liability that cannot be limited by law.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">External links</h2>
+      <p>
+        Articles contain external links to documentation, source code and other sites. We do not
+        control those sites and are not responsible for their content, availability or practices. A
+        link is a citation, not an endorsement.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Availability</h2>
+      <p>
+        The site is published on a best-effort basis. Pages may be corrected, updated, marked as a
+        historical record, or withdrawn. We do not guarantee that any address remains available
+        indefinitely.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Changes to these terms</h2>
+      <p>
+        These terms may change. The current version is always the one on this page, with the review
+        date above. Questions go to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

@@ -1,0 +1,142 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+
+const locale = 'en' as const;
+const page = trustPage('editorial-policy');
+const description =
+  'The standard an article must meet before it is published here: evidence, human review of '
+  + 'AI-assisted work, corrections, translation, and independence from advertising.';
+---
+
+<MainLayout
+  title="Editorial policy"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Editorial policy" eyebrow="Editorial policy" lede={description}>
+    <section class="prose">
+      <p><strong>Last reviewed:</strong> 9 August 2026.</p>
+      <p>
+        {SITE_NAME} publishes this blog and is responsible for everything on it. This page is the
+        standard we hold ourselves to, and the standard you can hold us to.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">What earns publication</h2>
+      <ul>
+        <li>
+          <strong>One reader problem.</strong> An article answers a question someone actually has,
+          stated plainly at the top.
+        </li>
+        <li>
+          <strong>Evidence we can show.</strong> Material claims rest on work we did — a build we
+          ran, a deployment we made, an incident we handled — or on a current primary source such
+          as official documentation, a specification or source code.
+        </li>
+        <li>
+          <strong>No duplicate intent.</strong> Before publishing, we compare a draft against what
+          we have already published. If it competes with an existing article, we improve that
+          article instead of adding another one.
+        </li>
+        <li>
+          <strong>Complete on its own.</strong> We do not publish placeholders, stubs or index
+          pages dressed up as articles.
+        </li>
+      </ul>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">AI-assisted work and human review</h2>
+      <p>
+        We use AI assistance openly: for drafting, for translation between English and Korean, and
+        for scaffolding code and examples. It is a tool in the writing process, not a source of
+        truth.
+      </p>
+      <p>Before an article is published, a person:</p>
+      <ul>
+        <li>checks every factual claim against a source we can name;</li>
+        <li>runs or reads the code and commands, rather than trusting that they look right;</li>
+        <li>removes anything that cannot be verified, including confident-sounding detail;</li>
+        <li>reads the Korean and the English versions separately for accuracy, not just fluency.</li>
+      </ul>
+      <p>
+        A model's output is never the sole basis for a claim, and no article is published without
+        this review.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Dates and maintenance status</h2>
+      <p>
+        Every article shows its publication date and whether it is maintained or kept as a
+        historical record. When we substantially revise an article, the revision is reflected in the
+        article's dates rather than published quietly.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Corrections</h2>
+      <p>
+        Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with the page address and
+        what you believe is wrong. We check the claim ourselves rather than taking either side on
+        trust.
+      </p>
+      <ul>
+        <li>If the article is wrong, we correct the text and note in the article that it was corrected.</li>
+        <li>If the article is right, we say so and explain what we checked.</li>
+        <li>If a claim can no longer be verified, we remove it rather than leave it standing.</li>
+      </ul>
+      <p>
+        We do not quietly delete an article to make a mistake disappear. Serious errors are
+        corrected on the record.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Sources, quotation and external links</h2>
+      <p>
+        We link to the primary source for a claim wherever one exists. An external link is a
+        citation and never a paid placement or an endorsement of the linked site. Quotations are
+        kept short and attributed, and we do not reproduce someone else's article as our own.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Translation</h2>
+      <p>
+        English and Korean versions of a topic carry the same claims and the same status. A
+        translation is reviewed on its own terms; if a claim cannot be supported in one language,
+        it is removed from both.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Independence and advertising</h2>
+      <p>
+        Nothing on this blog is paid for by a third party. We publish no sponsored posts, no
+        affiliate links and no paid reviews, and no one outside {SITE_NAME} approves an article
+        before publication.
+      </p>
+      <p>
+        We intend to apply to a third-party advertising network in future; we make no claim about
+        the outcome of such an application, and no advertising is served today. If advertising is
+        ever enabled, it will be labelled and visually separated from articles, it will not appear
+        on these policy pages, and it will never influence what we publish or what we conclude.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>
