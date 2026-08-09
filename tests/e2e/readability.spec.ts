@@ -3,6 +3,47 @@ import { representativeRoutes } from './routes';
 
 const routes = representativeRoutes();
 
+test('uses locale-aware readable measures on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  for (const [path, maximum] of [[routes.bilingual.en, 736], [routes.bilingual.ko, 672]] as const) {
+    await page.goto(path);
+    const width = await page.locator('.prose').evaluate(element => element.getBoundingClientRect().width);
+    expect(width).toBeGreaterThan(maximum - 32);
+    expect(width).toBeLessThanOrEqual(maximum + 1);
+  }
+});
+
+test('uses the wide home shell without stretching prose', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const shellWidth = await page.locator('main .shell').evaluate(element => element.getBoundingClientRect().width);
+  const proseWidth = await page.locator('main .prose').first().evaluate(element => element.getBoundingClientRect().width);
+
+  expect(shellWidth).toBeGreaterThan(1100);
+  expect(proseWidth).toBeLessThanOrEqual(736);
+});
+
+test('uses two readable home card columns at tablet and three at wide desktop', async ({ page }) => {
+  for (const { width, expectedColumns } of [
+    { width: 1000, expectedColumns: 2 },
+    { width: 1440, expectedColumns: 3 },
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/');
+
+    const cards = page.locator('.card-grid > .card');
+    expect(await cards.count()).toBeGreaterThanOrEqual(3);
+    expect(await page.locator('.card-grid > a').count()).toBe(0);
+
+    const columns = await cards.evaluateAll(elements => new Set(
+      elements.map(element => Math.round(element.getBoundingClientRect().left)),
+    ).size);
+
+    expect(columns).toBe(expectedColumns);
+  }
+});
+
 test('keeps Korean prose within its locale reading measure on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(routes.bilingual.ko);
