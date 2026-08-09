@@ -172,6 +172,64 @@ test.describe('keyboard navigation', () => {
       return style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
     })).toBe(true);
   });
+
+  test('completes one mobile article tab cycle in source order', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(routes.bilingual.en);
+
+    const stops: Array<{
+      tag: string;
+      text: string;
+      href: string | null;
+      classes: string;
+      inProse: boolean;
+      inFooter: boolean;
+      focusVisible: boolean;
+    }> = [];
+    let skipVisits = 0;
+
+    for (let step = 0; step < 200 && skipVisits < 2; step += 1) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(() => {
+        const active = document.activeElement as HTMLElement | null;
+        if (active === null || active === document.body) return null;
+        const style = getComputedStyle(active);
+        const focusVisible = active.matches(':focus-visible')
+          && (style.outlineStyle !== 'none'
+            || style.boxShadow !== 'none'
+            || style.textDecorationLine !== 'none');
+
+        return {
+          tag: active.tagName.toLowerCase(),
+          text: (active.innerText || active.textContent || '').trim().replace(/\s+/gu, ' '),
+          href: active.getAttribute('href'),
+          classes: typeof active.className === 'string' ? active.className : '',
+          inProse: active.closest('.prose') !== null,
+          inFooter: active.closest('.site-footer') !== null,
+          focusVisible,
+        };
+      });
+
+      if (stop === null) continue;
+      stops.push(stop);
+      if (stop.href === '#main') skipVisits += 1;
+    }
+
+    await testInfo.attach('mobile-article-tab-cycle', {
+      body: JSON.stringify(stops, null, 2),
+      contentType: 'application/json',
+    });
+
+    expect(skipVisits, 'the tab order should return to the skip link').toBe(2);
+    expect(stops.every(stop => stop.focusVisible)).toBe(true);
+    expect(stops.some(stop => stop.href === '/about/')).toBe(true);
+    expect(stops.some(stop => stop.classes.includes('theme-switcher'))).toBe(true);
+    expect(stops.some(stop => stop.tag === 'summary')).toBe(true);
+    expect(stops.some(stop => stop.inProse)).toBe(true);
+    expect(stops.some(stop => stop.inFooter)).toBe(true);
+    expect(stops.some(stop => stop.text === 'Allow')).toBe(true);
+    expect(stops.some(stop => stop.text === 'Decline')).toBe(true);
+  });
 });
 
 test.describe('document structure', () => {
