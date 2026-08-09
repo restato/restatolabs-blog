@@ -9,9 +9,13 @@ import {
   pagePath,
   trustPage,
 } from '@/lib/publisher';
+import { isAdvertisingEnabled } from '@/lib/adConfig';
 
 const locale = 'ko' as const;
 const page = trustPage('editorial-policy');
+
+// 빌드 상태에서 직접 적으므로, 사실이 바뀌면 문장도 바뀝니다.
+const advertisingConfigured = isAdvertisingEnabled(import.meta.env, Astro.site ?? undefined);
 const description =
   '이곳에 글을 발행하기 전에 통과해야 하는 기준입니다. 근거, AI 활용분에 대한 사람의 검토, 정정, '
   + '번역, 광고로부터의 독립성을 다룹니다.';
@@ -125,12 +129,22 @@ const description =
         이 블로그의 어떤 내용도 제3자의 돈을 받고 쓰지 않습니다. 협찬 글, 제휴 링크, 대가를 받은
         리뷰를 싣지 않으며, {SITE_NAME} 밖의 누구도 발행 전에 글을 승인하지 않습니다.
       </p>
-      <p>
-        앞으로 제3자 광고 네트워크에 신청할 계획은 있으나 그 결과에 대해서는 어떤 주장도 하지
-        않으며, 현재 광고는 게재하지 않습니다. 광고를 도입하게 되면 본문과 분명히 구분해 표시하고,
-        이러한 안내 문서 페이지에는 싣지 않으며, 우리가 무엇을 쓰고 어떤 결론을 내리는지에는
-        영향을 주지 않습니다.
-      </p>
+      {
+        advertisingConfigured ? (
+          <p>
+            글 페이지에 한해 Google AdSense로 광고를 게재합니다. 광고에는 표시를 달아 본문과 분명히
+            구분하며, 이러한 안내 문서 페이지에는 싣지 않습니다. 광고는 우리가 무엇을 쓰고 어떤
+            결론을 내리는지에 영향을 주지 않으며, 광고주는 발행 전에 글을 보지 못합니다.
+          </p>
+        ) : (
+          <p>
+            앞으로 제3자 광고 네트워크에 신청할 계획은 있으나 그 결과에 대해서는 어떤 주장도 하지
+            않으며, 현재 광고는 게재하지 않습니다. 광고를 도입하게 되면 본문과 분명히 구분해
+            표시하고, 이러한 안내 문서 페이지에는 싣지 않으며, 우리가 무엇을 쓰고 어떤 결론을
+            내리는지에는 영향을 주지 않습니다.
+          </p>
+        )
+      }
     </section>
   </PageShell>
 </MainLayout>

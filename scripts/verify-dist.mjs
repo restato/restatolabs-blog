@@ -104,15 +104,119 @@ export const FORBIDDEN_HOSTS = [
 /** The one origin the site moved off; it may not survive anywhere in the HTML. */
 const OLD_ORIGIN = 'restato.github.io';
 
-/** Loader fragments for analytics and advertising, which this release does not ship. */
-const FORBIDDEN_SCRIPT_TOKENS = [
-  'googletagmanager',
-  'google-analytics',
-  'gtag(',
-  'adsbygoogle',
-  'pagead2',
-  'partner.googleadservices',
-];
+/** Fragments that mean an analytics vendor is present. */
+const ANALYTICS_TOKENS = ['googletagmanager', 'google-analytics', 'gtag('];
+
+/** Fragments that mean an advertising vendor is present. */
+const AD_TOKENS = ['adsbygoogle', 'pagead2', 'googlesyndication', 'partner.googleadservices'];
+
+/** The endpoints, stated once, mirroring the two config modules. */
+const GOOGLE_TAG_ORIGIN = 'https://www.googletagmanager.com';
+const ADSENSE_LOADER_ORIGIN = 'https://pagead2.googlesyndication.com';
+
+/** The placements an article may carry, and the variable each takes its slot from. */
+const AD_SLOT_ENV_KEYS = {
+  'in-body': 'PUBLIC_ADSENSE_SLOT_IN_BODY',
+  'after-body': 'PUBLIC_ADSENSE_SLOT_AFTER_BODY',
+};
+
+/**
+ * The canonical origin an environment resolves to, or null.
+ *
+ * Mirrors `resolveCanonicalOrigin` in `src/lib/runtimeEnvironment.ts`, including
+ * the distinction that matters most: a *declared* `PUBLIC_SITE_ORIGIN` is
+ * authoritative even when it is unusable. Only a missing or non-string
+ * declaration falls back to the renderer's `Astro.site`, which
+ * `astro.config.mjs` fixes at the production origin. An explicitly blank or
+ * whitespace value is a declaration that resolves to nothing, and it disables
+ * every vendor — treating it as "absent" would let a misconfigured deployment
+ * be validated as production.
+ *
+ * @param {Record<string, unknown>} env
+ * @returns {string | null}
+ */
+function resolveExpectedOrigin(env) {
+  const declared = typeof env.PUBLIC_SITE_ORIGIN === 'string' ? env.PUBLIC_SITE_ORIGIN : null;
+  const candidate = declared === null ? PRODUCTION_ORIGIN : declared;
+
+  let url;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+
+  if (url.username !== '' || url.password !== '') return null;
+  if (url.search !== '' || url.hash !== '') return null;
+  if (candidate.includes('?') || candidate.includes('#')) return null;
+  if (url.pathname !== '/') return null;
+  if (url.origin !== PRODUCTION_ORIGIN) return null;
+  if (candidate !== url.origin && candidate !== `${url.origin}/`) return null;
+
+  return url.origin;
+}
+
+/**
+ * @typedef {object} VendorExpectation
+ * @property {{measurementId: string, tagUrl: string} | null} analytics
+ * @property {{client: string, loaderUrl: string, slots: Record<string, string>} | null} advertising
+ */
+
+/**
+ * The vendor output a build was configured to render — the exact IDs and URLs,
+ * not merely whether a vendor is on.
+ *
+ * Booleans were not enough: a build could render some other publisher's tag, or
+ * a slot nobody configured, and a boolean gate would pass it. The gate now
+ * checks the values, so the only advertising output that may ship is the output
+ * this environment asked for.
+ *
+ * This duplicates `src/lib/runtimeEnvironment.ts` and `src/lib/adConfig.ts`,
+ * because Node 22.17 cannot import TypeScript. The rules are kept character-exact
+ * and `scripts/__tests__/verify-dist.test.ts` holds the two spellings together
+ * against a table of environments — values included — so they cannot drift.
+ *
+ * @param {Record<string, unknown>} [env]
+ * @returns {VendorExpectation}
+ */
+export function readVendorExpectation(env = process.env) {
+  const origin = resolveExpectedOrigin(env);
+  const production = env.PUBLIC_SITE_ENV === 'production' && origin !== null;
+
+  const measurementId = env.PUBLIC_GA_ID;
+  const analytics = production
+    && typeof measurementId === 'string'
+    && /^G-[A-Z0-9]{4,16}$/u.test(measurementId)
+    ? { measurementId, tagUrl: `${GOOGLE_TAG_ORIGIN}/gtag/js?id=${encodeURIComponent(measurementId)}` }
+    : null;
+
+  const client = env.PUBLIC_ADSENSE_CLIENT;
+  const enabled = production
+    && env.PUBLIC_ADSENSE_ENABLED === 'true'
+    && typeof client === 'string'
+    && /^ca-pub-\d{16}$/u.test(client);
+
+  if (!enabled) return { analytics, advertising: null };
+
+  /** @type {Record<string, string>} */
+  const slots = {};
+  for (const [placement, key] of Object.entries(AD_SLOT_ENV_KEYS)) {
+    const slot = env[key];
+    // A half-configured account is a real state: each placement resolves on its
+    // own, exactly as `getAdSlotConfig` does, so the gate expects the same
+    // partial output the build renders rather than all-or-nothing.
+    if (typeof slot === 'string' && /^\d{6,20}$/u.test(slot)) slots[placement] = slot;
+  }
+
+  return {
+    analytics,
+    advertising: {
+      client: /** @type {string} */ (client),
+      loaderUrl: `${ADSENSE_LOADER_ORIGIN}/pagead/js/adsbygoogle.js?client=${encodeURIComponent(/** @type {string} */ (client))}`,
+      slots,
+    },
+  };
+}
 
 /** Application-half artifacts: ONNX weights and PDF tooling assets. */
 const FORBIDDEN_FILE_SUFFIXES = ['.onnx', '.onnx.data', '.pdf'];
@@ -628,12 +732,283 @@ function forbiddenHostIssues(text) {
 }
 
 /**
+ * Whether a page is an article, judged by what it renders rather than by a
+ * route list this module would otherwise have to be told and keep in step.
+ *
+ * @param {string} html
+ */
+function isArticlePage(html) {
+  return jsonLdSources(html).some((source) => {
+    try {
+      return JSON.parse(source)?.['@type'] === 'BlogPosting';
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The tokens a page carries in a position that could actually fetch or execute
+ * something: inside a tag's attributes, or inside a script body. A token in a
+ * text node cannot load anything — the privacy pages *print* the vendor
+ * endpoints they disclose, and that is the disclosure working, not a leak.
+ */
+function executableTokens(html, tokens) {
+  const surface = [...html.matchAll(/<[^>]+>/gu)].map(match => match[0]).join(' ');
+
+  return tokens.filter(token => surface.includes(token));
+}
+
+/** One double-quoted attribute of a tag, or null. */
+function readAttribute(tag, name) {
+  const match = new RegExp(String.raw`\b${name}\s*=\s*"([^"]*)"`, 'iu').exec(tag);
+
+  return match ? match[1] : null;
+}
+
+/** Every `<script>` element, with its attributes, body and `src`. */
+function scriptElements(html) {
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/giu)].map(match => ({
+    whole: match[0],
+    attrs: match[1],
+    body: match[2],
+    src: readAttribute(match[1], 'src'),
+  }));
+}
+
+/**
+ * The page with the given elements removed.
+ *
+ * Vendor rules are checked inside vendor markup and inside nothing else, so an
+ * article that *writes about* a measurement ID, a slot number or an ad network
+ * is not mistaken for one that serves advertising. The residual is what remains
+ * after the real vendor markup is cut out, and only distinctive vendor tokens
+ * are looked for there — never a bare number or ID shape, which prose owns.
+ */
+function withoutElements(html, elements) {
+  return elements.reduce((rest, element) => rest.split(element).join(' '), html);
+}
+
+/** The advertising markup of a page, grouped as the templates render it. */
+function adMarkup(html) {
+  const scripts = scriptElements(html)
+    .filter(script => AD_TOKENS.some(token => `${script.attrs}${script.body}`.includes(token)));
+
+  return {
+    placements: [...html.matchAll(
+      /<aside\b[^>]*data-ad-placement="([^"]*)"[^>]*>([\s\S]*?)<\/aside>/giu,
+    )].map(match => ({ whole: match[0], placement: match[1], inner: match[2] })),
+    units: [...html.matchAll(/<ins\b[^>]*>/giu)]
+      .filter(match => /class="[^"]*adsbygoogle/iu.test(match[0]))
+      .map(match => match[0]),
+    loaders: scripts.filter(script => script.src !== null),
+    pushes: scripts.filter(script => script.src === null),
+    scripts,
+    markers: [...html.matchAll(/\sdata-ad-[a-z-]+\s*=/giu)].map(match => match[0]),
+  };
+}
+
+/**
+ * The analytics rules for one page.
+ *
+ * Unconfigured, the Task 5 ban stands: any token, anywhere, is the defect.
+ * Configured, the page must carry exactly one consent-gated inline loader for
+ * exactly the configured measurement ID and tag URL — no direct vendor
+ * `<script src>`, no foreign ID, none missing, none duplicated.
+ *
+ * @param {{route: string, html: string}} page
+ * @param {{measurementId: string, tagUrl: string} | null} expected
+ * @returns {string[]}
+ */
+function analyticsIssues(page, expected) {
+  const { html } = page;
+
+  if (expected === null) {
+    // Whole-document, deliberately stricter than the configured branch below: a
+    // build with no analytics has no disclosure copy naming an endpoint either,
+    // so a token anywhere is unexplained. The prose exemption exists only where
+    // the prose exists.
+    return ANALYTICS_TOKENS
+      .filter(token => html.includes(token))
+      .map(token => `loads the measurement or advertising token ${token}`);
+  }
+
+  const issues = [];
+  const scripts = scriptElements(html);
+  const direct = scripts.filter(script =>
+    script.src !== null && /googletagmanager|google-analytics/iu.test(script.src));
+  const loaders = scripts.filter(script =>
+    script.src === null && ANALYTICS_TOKENS.some(token => script.body.includes(token)));
+
+  if (direct.length > 0) issues.push('requests the Google tag directly rather than after consent');
+
+  if (loaders.length !== 1) {
+    issues.push(`declares ${loaders.length} analytics loaders, expected exactly 1`);
+  } else {
+    const { body } = loaders[0];
+
+    const ids = [...new Set(body.match(/G-[A-Z0-9]{4,16}/gu) ?? [])];
+    if (!ids.includes(expected.measurementId)) {
+      issues.push(`does not carry the configured measurement ID ${expected.measurementId}`);
+    }
+    for (const id of ids.filter(candidate => candidate !== expected.measurementId)) {
+      issues.push(`carries the foreign measurement ID ${id}`);
+    }
+
+    const urls = [...new Set([...body.matchAll(/https:\/\/www\.googletagmanager\.com[^"'\s]*/gu)]
+      .map(match => match[0])
+      .filter(url => url !== GOOGLE_TAG_ORIGIN))];
+    const wrong = urls.filter(url => url !== expected.tagUrl);
+    for (const url of wrong) {
+      issues.push(`names the Google tag URL ${JSON.stringify(url)}, expected ${expected.tagUrl}`);
+    }
+    if (urls.length === 0) issues.push(`names the Google tag URL 0 times, expected exactly 1`);
+
+    for (const marker of ['restatolabs.analytics-consent', 'analyticsconsentchange']) {
+      if (!body.includes(marker)) {
+        issues.push(`carries an analytics loader with no ${marker} consent check`);
+      }
+    }
+    if (!/function gtag\s*\(\s*\)\s*\{[^}]*arguments/u.test(body)) {
+      issues.push('carries an analytics loader that does not use the standard gtag arguments queue');
+    }
+  }
+
+  const residual = withoutElements(html, [...loaders, ...direct].map(script => script.whole));
+  for (const token of executableTokens(residual, ANALYTICS_TOKENS)) {
+    issues.push(`names the analytics token ${token} outside the consent-gated loader`);
+  }
+
+  return issues;
+}
+
+/**
+ * The advertising rules for one page.
+ *
+ * A non-article page may carry no trace at all — not a loader, a unit, a
+ * `data-ad-*` marker, the publisher ID or an execution token — even when the
+ * build has advertising configured. An article must carry exactly the
+ * placements this environment configured, each once, with exactly the
+ * configured client and slot, and exactly one loader if and only if at least
+ * one placement exists.
+ *
+ * @param {{route: string, html: string}} page
+ * @param {{client: string, loaderUrl: string, slots: Record<string, string>} | null} expected
+ * @param {boolean} isArticle
+ * @returns {string[]}
+ */
+function advertisingIssues(page, expected, isArticle) {
+  const { html } = page;
+  const markup = adMarkup(html);
+
+  if (expected === null) {
+    // Whole-document, for the same reason as analytics: an unconfigured build
+    // renders the "no advertising is served" copy, which names no endpoint.
+    const issues = AD_TOKENS
+      .filter(token => html.includes(token))
+      .map(token => `loads the measurement or advertising token ${token}`);
+
+    if (markup.markers.length > 0) issues.push('carries advertising markup');
+
+    return issues;
+  }
+
+  if (!isArticle) {
+    const traces = [];
+    if (markup.units.length > 0) traces.push(`${markup.units.length} ad units`);
+    if (markup.loaders.length > 0) traces.push(`${markup.loaders.length} ad loaders`);
+    if (markup.pushes.length > 0) traces.push(`${markup.pushes.length} adsbygoogle pushes`);
+    if (markup.markers.length > 0) traces.push(`${markup.markers.length} data-ad-* markers`);
+    if (executableTokens(html, [expected.client]).length > 0) traces.push('the publisher ID');
+    for (const token of executableTokens(html, AD_TOKENS)) {
+      traces.push(`the token ${token}`);
+    }
+
+    return traces.length === 0 ? [] : [`carries advertising but is not an article: ${traces.join(', ')}`];
+  }
+
+  const issues = [];
+  const expectedPlacements = Object.keys(expected.slots);
+  const counts = new Map();
+  for (const { placement } of markup.placements) {
+    counts.set(placement, (counts.get(placement) ?? 0) + 1);
+  }
+
+  for (const [placement, count] of counts) {
+    if (!expectedPlacements.includes(placement)) {
+      issues.push(`carries the unconfigured advertising placement ${placement}`);
+    } else if (count !== 1) {
+      issues.push(`carries the advertising placement ${placement} ${count} times, expected exactly 1`);
+    }
+  }
+  for (const placement of expectedPlacements.filter(candidate => !counts.has(candidate))) {
+    issues.push(`is missing the configured advertising placement ${placement}`);
+  }
+
+  for (const { placement, inner } of markup.placements) {
+    const unit = /<ins\b[^>]*>/iu.exec(inner)?.[0] ?? null;
+    if (unit === null) {
+      issues.push(`carries the advertising placement ${placement} with no ad unit`);
+      continue;
+    }
+
+    const client = readAttribute(unit, 'data-ad-client');
+    if (client !== expected.client) {
+      issues.push(`serves ${placement} under the publisher ID ${JSON.stringify(client)}, expected ${expected.client}`);
+    }
+
+    const slot = readAttribute(unit, 'data-ad-slot');
+    const wanted = expected.slots[placement];
+    if (wanted !== undefined && slot !== wanted) {
+      issues.push(`serves ${placement} with the slot ${JSON.stringify(slot)}, expected ${wanted}`);
+    }
+  }
+
+  if (markup.units.length !== markup.placements.length) {
+    issues.push(`carries ${markup.units.length} ad units in ${markup.placements.length} placements`);
+  }
+
+  const wantedLoaders = expectedPlacements.length > 0 ? 1 : 0;
+  if (markup.loaders.length !== wantedLoaders) {
+    issues.push(`carries ${markup.loaders.length} advertising loaders, expected ${wantedLoaders}`);
+  }
+  for (const loader of markup.loaders.filter(candidate => candidate.src !== expected.loaderUrl)) {
+    issues.push(`loads advertising from ${JSON.stringify(loader.src)}, expected ${expected.loaderUrl}`);
+  }
+  if (markup.units.length > 0 && markup.loaders.length === 0) {
+    issues.push('carries an advertising unit with no loader');
+  }
+  if (markup.loaders.length > 0 && markup.units.length === 0) {
+    issues.push('carries an advertising loader with no unit');
+  }
+  if (markup.pushes.length !== markup.units.length) {
+    issues.push(`carries ${markup.pushes.length} adsbygoogle pushes for ${markup.units.length} units`);
+  }
+
+  const residual = withoutElements(html, [
+    ...markup.placements.map(placement => placement.whole),
+    ...markup.scripts.map(script => script.whole),
+    ...markup.units,
+  ]);
+  for (const token of executableTokens(residual, AD_TOKENS)) {
+    issues.push(`names the advertising token ${token} outside an ad unit`);
+  }
+  if (/\sdata-ad-[a-z-]+\s*=/iu.test(residual)) {
+    issues.push('carries a data-ad-* marker outside an ad unit');
+  }
+
+  return issues;
+}
+
+/**
  * Every reason the rendered output may not be published, with what was found.
  *
  * @param {string} distDirectory
+ * @param {{vendors?: VendorExpectation}} [options]
  * @returns {{issues: string[], summary: DistSummary}}
  */
-export function inspectDist(distDirectory) {
+export function inspectDist(distDirectory, options = {}) {
+  const vendors = options.vendors ?? readVendorExpectation();
   if (!existsSync(distDirectory)) {
     return { issues: [`${distDirectory} does not exist; build before verifying`], summary: emptySummary() };
   }
@@ -714,9 +1089,8 @@ export function inspectDist(distDirectory) {
 
     if (page.html.includes(OLD_ORIGIN)) pageIssues.push(`names the old origin ${OLD_ORIGIN}`);
 
-    for (const token of FORBIDDEN_SCRIPT_TOKENS) {
-      if (page.html.includes(token)) pageIssues.push(`loads the measurement or advertising token ${token}`);
-    }
+    pageIssues.push(...analyticsIssues(page, vendors.analytics));
+    pageIssues.push(...advertisingIssues(page, vendors.advertising, isArticlePage(page.html)));
 
     issues.push(...[...new Set(pageIssues)].map(issue => `${page.route}: ${issue}`));
   }
@@ -826,8 +1200,8 @@ export function inspectDist(distDirectory) {
  * @returns {DistSummary}
  * @throws {DistVerificationError} listing every reason the output is unpublishable
  */
-export function verifyDist(distDirectory) {
-  const { issues, summary } = inspectDist(distDirectory);
+export function verifyDist(distDirectory, options = {}) {
+  const { issues, summary } = inspectDist(distDirectory, options);
   if (issues.length > 0) throw new DistVerificationError(issues);
 
   return summary;

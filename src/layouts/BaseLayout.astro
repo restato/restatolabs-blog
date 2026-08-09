@@ -13,6 +13,7 @@ import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
+import Analytics from '@/components/Analytics.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -76,6 +77,8 @@ const feed = getFeedLink(locale);
         <script type="application/ld+json" is:inline set:html={serializeJsonLd(document)} />
       ))
     }
+    {/* Renders nothing unless this build is the configured production surface. */}
+    <Analytics />
   </head>
   <body>
     <a class="skip-link" href="#main">{skipLabel}</a>

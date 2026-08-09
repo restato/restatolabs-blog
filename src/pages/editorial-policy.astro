@@ -9,9 +9,13 @@ import {
   pagePath,
   trustPage,
 } from '@/lib/publisher';
+import { isAdvertisingEnabled } from '@/lib/adConfig';
 
 const locale = 'en' as const;
 const page = trustPage('editorial-policy');
+
+// Stated from the build, so the sentence cannot outlive the fact.
+const advertisingConfigured = isAdvertisingEnabled(import.meta.env, Astro.site ?? undefined);
 const description =
   'The standard an article must meet before it is published here: evidence, human review of '
   + 'AI-assisted work, corrections, translation, and independence from advertising.';
@@ -131,12 +135,24 @@ const description =
         affiliate links and no paid reviews, and no one outside {SITE_NAME} approves an article
         before publication.
       </p>
-      <p>
-        We intend to apply to a third-party advertising network in future; we make no claim about
-        the outcome of such an application, and no advertising is served today. If advertising is
-        ever enabled, it will be labelled and visually separated from articles, it will not appear
-        on these policy pages, and it will never influence what we publish or what we conclude.
-      </p>
+      {
+        advertisingConfigured ? (
+          <p>
+            Advertising is served through Google AdSense on article pages only. It is labelled and
+            visually separated from articles, it does not appear on these policy pages, and it never
+            influences what we publish or what we conclude. Advertisers get no say in our editorial
+            decisions and see no article before publication.
+          </p>
+        ) : (
+          <p>
+            We intend to apply to a third-party advertising network in future; we make no claim
+            about the outcome of such an application, and no advertising is served today. If
+            advertising is ever enabled, it will be labelled and visually separated from articles,
+            it will not appear on these policy pages, and it will never influence what we publish or
+            what we conclude.
+          </p>
+        )
+      }
     </section>
   </PageShell>
 </MainLayout>

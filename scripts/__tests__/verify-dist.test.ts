@@ -27,8 +27,51 @@ import {
   MAX_FILE_BYTES,
   REQUIRED_OUTPUT_FILES,
   inspectDist,
+  readVendorExpectation,
   verifyDist,
 } from '../verify-dist.mjs';
+import { GOOGLE_TAG_ORIGIN, getAnalyticsConfig } from '@/lib/runtimeEnvironment';
+import { ADSENSE_LOADER_ORIGIN, getArticleAdSlots } from '@/lib/adConfig';
+
+/** Fixture vendor values. No live account exists, so none of these is real. */
+const GA_ID = 'G-ABCD123456';
+const AD_CLIENT = 'ca-pub-1234567890123456';
+const SLOT_IN = '1234567890';
+const SLOT_AFTER = '9876543210';
+const TAG_URL = `${GOOGLE_TAG_ORIGIN}/gtag/js?id=${GA_ID}`;
+const AD_LOADER_URL = `${ADSENSE_LOADER_ORIGIN}/pagead/js/adsbygoogle.js?client=${AD_CLIENT}`;
+
+/** The analytics loader exactly as `Analytics.astro` renders it. */
+function analyticsScript(options: { id?: string; tagUrl?: string } = {}): string {
+  const id = options.id ?? GA_ID;
+
+  return '<script>(function(){'
+    + `const measurementId = "${id}"; const tagUrl = "${options.tagUrl ?? TAG_URL}";`
+    + " var STORAGE_KEY = 'restatolabs.analytics-consent'; var loaded = false;"
+    + ' function isGranted(){ return document.documentElement.dataset.analyticsConsent === "granted"; }'
+    + ' function load(){ if (loaded) return; loaded = true; window.dataLayer = window.dataLayer || [];'
+    + ' function gtag(){ window.dataLayer.push(arguments); }'
+    + ` gtag('js', new Date()); gtag('config', measurementId);`
+    + ' var tag = document.createElement("script"); tag.src = tagUrl; document.head.appendChild(tag); }'
+    + " if (isGranted()) load(); document.addEventListener('analyticsconsentchange', function(e){"
+    + " if (e.detail && e.detail.analyticsConsent === 'granted') load(); });"
+    + '})();</script>';
+}
+
+/** One ad unit exactly as `AdSlot.astro` renders it. */
+function adUnit(placement: string, client = AD_CLIENT, slot = SLOT_IN): string {
+  return `<aside class="ad-slot" data-ad-placement="${placement}" aria-label="Advertisement">`
+    + '<p class="ad-slot__label">Advertisement</p>'
+    + `<ins class="adsbygoogle" style="display:block" data-ad-client="${client}" data-ad-slot="${slot}"`
+    + ' data-ad-format="auto" data-full-width-responsive="true"></ins>'
+    + '<script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>'
+    + '</aside>';
+}
+
+/** The AdSense loader exactly as `BlogArticle.astro` renders it. */
+function adLoader(url = AD_LOADER_URL): string {
+  return `<script async data-ad-loader src="${url}" crossorigin="anonymous"></script>`;
+}
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 const verifyCli = join(repositoryRoot, 'scripts', 'verify-dist.mjs');
@@ -637,5 +680,351 @@ describe('release gate against the site this repository builds', () => {
     // The static pages render no BlogPosting, so nothing dates them.
     expect(byLoc.get(`${PRODUCTION_ORIGIN}/`)).toBeNull();
     expect(byLoc.get(`${PRODUCTION_ORIGIN}/about/`)).toBeNull();
+  });
+});
+
+
+describe('vendor expectation', () => {
+  const O = PRODUCTION_ORIGIN;
+
+  /**
+   * The gate cannot import the TypeScript parsers, so it restates their rules.
+   * This table holds the two spellings together — including the values, not just
+   * the booleans — so a build cannot render one thing while the gate expects
+   * another.
+   */
+  const environments: Record<string, unknown>[] = [
+    {},
+    { PUBLIC_SITE_ENV: 'production' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: O, PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: `${O}/`, PUBLIC_GA_ID: 'G-ABCD123456' },
+    // The drift this table exists for: an explicitly blank origin is a declared
+    // value, not an absent one, and must not fall back to `Astro.site`.
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: '', PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: '   ', PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: `${O} `, PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: 'https://restatolabs-blog.pages.dev', PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: `${O}/preview/`, PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: null, PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'preview', PUBLIC_GA_ID: 'G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_GA_ID: 'UA-12345678-1' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_GA_ID: ' G-ABCD123456' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: AD_CLIENT },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: AD_CLIENT, PUBLIC_ADSENSE_SLOT_IN_BODY: SLOT_IN },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: AD_CLIENT, PUBLIC_ADSENSE_SLOT_IN_BODY: SLOT_IN, PUBLIC_ADSENSE_SLOT_AFTER_BODY: SLOT_AFTER },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: '', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: AD_CLIENT, PUBLIC_ADSENSE_SLOT_IN_BODY: SLOT_IN },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'false', PUBLIC_ADSENSE_CLIENT: AD_CLIENT },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: 'ca-pub-123' },
+    { PUBLIC_SITE_ENV: 'production', PUBLIC_ADSENSE_ENABLED: 'true', PUBLIC_ADSENSE_CLIENT: AD_CLIENT, PUBLIC_ADSENSE_SLOT_IN_BODY: '12a' },
+  ];
+
+  it('agrees with the parsers the build actually rendered from, values and all', () => {
+    const disagreements = environments.flatMap((environment) => {
+      const expectation = readVendorExpectation(environment);
+      // `Astro.site` is the production origin, so a build that declares no
+      // origin of its own resolves against that — exactly as the renderer does.
+      const analytics = getAnalyticsConfig(environment, PRODUCTION_ORIGIN);
+      const slots = getArticleAdSlots(environment, PRODUCTION_ORIGIN);
+
+      const problems: string[] = [];
+      const label = JSON.stringify(environment);
+
+      if ((expectation.analytics === null) !== (analytics === null)) {
+        problems.push(`${label}: analytics presence disagrees`);
+      }
+      if (analytics !== null && expectation.analytics?.measurementId !== analytics.measurementId) {
+        problems.push(`${label}: measurement ID disagrees`);
+      }
+      if ((expectation.advertising === null) !== (slots.length === 0 && expectation.advertising === null ? false : slots.length === 0)) {
+        // presence is compared through the slot map below instead
+      }
+      const expectedSlots = expectation.advertising?.slots ?? {};
+      const renderedSlots = Object.fromEntries(slots.map(slot => [slot.placement, slot.slot]));
+      if (JSON.stringify(expectedSlots) !== JSON.stringify(renderedSlots)) {
+        problems.push(`${label}: slot map disagrees ${JSON.stringify(expectedSlots)} != ${JSON.stringify(renderedSlots)}`);
+      }
+      if (slots.length > 0 && expectation.advertising?.client !== slots[0].client) {
+        problems.push(`${label}: client disagrees`);
+      }
+
+      return problems;
+    });
+
+    expect(disagreements).toEqual([]);
+  });
+
+  it('distinguishes a missing origin from an explicitly blank one', () => {
+    const base = { PUBLIC_SITE_ENV: 'production', PUBLIC_GA_ID: 'G-ABCD123456' };
+
+    // Missing: the renderer resolves against `Astro.site`, so analytics is real.
+    expect(readVendorExpectation(base).analytics)
+      .toEqual({ measurementId: 'G-ABCD123456', tagUrl: `${GOOGLE_TAG_ORIGIN}/gtag/js?id=G-ABCD123456` });
+
+    // Declared but unusable: disabled, in every spelling.
+    for (const declared of ['', ' ', '   ', '\n', 'blog.restatolabs.com', `${PRODUCTION_ORIGIN} `]) {
+      expect(
+        readVendorExpectation({ ...base, PUBLIC_SITE_ORIGIN: declared }).analytics,
+        `origin ${JSON.stringify(declared)} must disable analytics`,
+      ).toBeNull();
+    }
+
+    // A non-string declaration is not a declaration, so the fallback applies.
+    expect(readVendorExpectation({ ...base, PUBLIC_SITE_ORIGIN: null }).analytics).not.toBeNull();
+    expect(readVendorExpectation({ ...base, PUBLIC_SITE_ORIGIN: undefined }).analytics).not.toBeNull();
+  });
+
+  it('expects nothing at all from an unconfigured environment', () => {
+    expect(readVendorExpectation({})).toEqual({ analytics: null, advertising: null });
+  });
+
+  it('carries the exact values the gate must then find in the output', () => {
+    const expectation = readVendorExpectation({
+      PUBLIC_SITE_ENV: 'production',
+      PUBLIC_GA_ID: 'G-ABCD123456',
+      PUBLIC_ADSENSE_ENABLED: 'true',
+      PUBLIC_ADSENSE_CLIENT: AD_CLIENT,
+      PUBLIC_ADSENSE_SLOT_IN_BODY: SLOT_IN,
+      PUBLIC_ADSENSE_SLOT_AFTER_BODY: SLOT_AFTER,
+    });
+
+    expect(expectation.analytics).toEqual({
+      measurementId: 'G-ABCD123456',
+      tagUrl: `${GOOGLE_TAG_ORIGIN}/gtag/js?id=G-ABCD123456`,
+    });
+    expect(expectation.advertising).toEqual({
+      client: AD_CLIENT,
+      loaderUrl: `${ADSENSE_LOADER_ORIGIN}/pagead/js/adsbygoogle.js?client=${AD_CLIENT}`,
+      slots: { 'in-body': SLOT_IN, 'after-body': SLOT_AFTER },
+    });
+  });
+});
+
+
+describe('release gate against configured vendor output', () => {
+  const ANALYTICS_ON = { analytics: { measurementId: GA_ID, tagUrl: TAG_URL }, advertising: null };
+  const ADS_ON = {
+    analytics: null,
+    advertising: {
+      client: AD_CLIENT,
+      loaderUrl: AD_LOADER_URL,
+      slots: { 'in-body': SLOT_IN, 'after-body': SLOT_AFTER },
+    },
+  };
+  const NOTHING = { analytics: null, advertising: null };
+
+  const ALL_PAGES = ['index.html', 'ko/index.html', 'example/index.html', 'ko/example/index.html'];
+
+  /** The valid site with markup appended to the pages named. */
+  function siteWith(markup: Record<string, string>): string {
+    const overrides: Record<string, string> = {};
+
+    for (const [file, body] of Object.entries(markup)) {
+      const route = `/${file.slice(0, -'index.html'.length)}`;
+      const isArticle = route !== '/' && route !== '/ko/';
+      overrides[file] = pageHtml(route, {
+        body,
+        ...(isArticle ? {} : { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}${route}` }] }),
+      });
+    }
+
+    return validSite(overrides);
+  }
+
+  /** Every page carries the analytics loader, as `BaseLayout.astro` guarantees. */
+  function analyticsEverywhere(overrides: Record<string, string> = {}): Record<string, string> {
+    return Object.fromEntries(ALL_PAGES.map(file => [file, overrides[file] ?? analyticsScript()]));
+  }
+
+  type Expectation = Parameters<typeof inspectDist>[1] extends { vendors?: infer V } | undefined
+    ? V
+    : never;
+
+  function issuesFor(markup: Record<string, string>, vendors: Expectation): string {
+    return inspectDist(siteWith(markup), { vendors }).issues.join('\n');
+  }
+
+  describe('analytics', () => {
+    it('accepts the exact consent-gated loader on every page', () => {
+      expect(issuesFor(analyticsEverywhere(), ANALYTICS_ON)).toBe('');
+    });
+
+    it('rejects a page that carries no loader although one was configured', () => {
+      const missing = analyticsEverywhere();
+      missing['ko/example/index.html'] = '';
+
+      expect(issuesFor(missing, ANALYTICS_ON)).toMatch(/\/ko\/example\/.*analytics loader/su);
+    });
+
+    it('rejects a duplicated inline loader on one page', () => {
+      const twice = analyticsEverywhere();
+      twice['example/index.html'] = `${analyticsScript()}${analyticsScript()}`;
+
+      expect(issuesFor(twice, ANALYTICS_ON)).toMatch(/2 analytics loaders/u);
+    });
+
+    it('rejects a loader carrying a measurement ID this build never configured', () => {
+      const wrong = analyticsEverywhere();
+      wrong['example/index.html'] = analyticsScript({ id: 'G-ZZZZ999999' });
+
+      const issues = issuesFor(wrong, ANALYTICS_ON);
+      expect(issues).toMatch(/G-ZZZZ999999/u);
+      expect(issues).toMatch(/foreign measurement ID|does not carry the configured/u);
+    });
+
+    it('rejects a tag URL that is not the exact configured one', () => {
+      const wrong = analyticsEverywhere();
+      wrong['example/index.html'] = analyticsScript({
+        tagUrl: `${GOOGLE_TAG_ORIGIN}/gtag/js?id=${GA_ID}&l=dataLayer`,
+      });
+
+      expect(issuesFor(wrong, ANALYTICS_ON)).toMatch(/Google tag URL/u);
+    });
+
+    it('rejects a page that fetches the tag directly rather than after consent', () => {
+      const direct = analyticsEverywhere();
+      direct['example/index.html'] = `<script src="${TAG_URL}"></script>`;
+
+      expect(issuesFor(direct, ANALYTICS_ON)).toMatch(/requests the Google tag directly/u);
+    });
+
+    it('rejects a loader that drops the consent contract', () => {
+      const naked = analyticsEverywhere();
+      naked['example/index.html'] =
+        `<script>var s=document.createElement("script");s.src="${TAG_URL}";document.head.appendChild(s);</script>`;
+
+      const issues = issuesFor(naked, ANALYTICS_ON);
+      expect(issues).toMatch(/restatolabs\.analytics-consent|consent/u);
+    });
+
+    it('leaves prose that merely mentions a measurement ID alone', () => {
+      // An article about GA4 may print an example ID. That is writing, not a tag.
+      const prose = analyticsEverywhere();
+      prose['example/index.html'] =
+        `${analyticsScript()}<p>Set your measurement ID, for example G-XXXXXXXXXX, in the console.</p>`;
+
+      expect(issuesFor(prose, ANALYTICS_ON)).toBe('');
+    });
+
+    it('still rejects every analytics token when none was configured', () => {
+      expect(issuesFor({ 'example/index.html': analyticsScript() }, NOTHING))
+        .toMatch(/googletagmanager/u);
+    });
+  });
+
+  describe('advertising', () => {
+    /** Articles carry both units and the loader; the homes carry nothing. */
+    function articlesWithAds(overrides: Record<string, string> = {}): Record<string, string> {
+      return {
+        'example/index.html': overrides['example/index.html']
+          ?? `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+        'ko/example/index.html': overrides['ko/example/index.html']
+          ?? `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+        ...(overrides['index.html'] === undefined ? {} : { 'index.html': overrides['index.html'] }),
+        ...(overrides['ko/index.html'] === undefined ? {} : { 'ko/index.html': overrides['ko/index.html'] }),
+      };
+    }
+
+    it('accepts exactly the configured placements on every article', () => {
+      expect(issuesFor(articlesWithAds(), ADS_ON)).toBe('');
+    });
+
+    it('rejects any AdSense trace on a non-article page, even when ads are configured', () => {
+      const traces: Record<string, string> = {
+        'a bare loader': adLoader(),
+        'a unit': adUnit('in-body'),
+        'a data-ad marker': '<div data-ad-placement="in-body"></div>',
+        'the publisher ID': `<div data-ad-client="${AD_CLIENT}"></div>`,
+        'an execution token': '<script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>',
+      };
+
+      for (const [label, markup] of Object.entries(traces)) {
+        const issues = issuesFor(articlesWithAds({ 'index.html': markup }), ADS_ON);
+
+        expect(issues, `a trust/home page with ${label} must be rejected`).not.toBe('');
+        expect(issues).toMatch(/is not an article/u);
+      }
+    });
+
+    it('rejects a unit whose client or slot is not the configured one', () => {
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', 'ca-pub-9999999999999999', SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+      }), ADS_ON)).toMatch(/ca-pub-9999999999999999/u);
+
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', AD_CLIENT, '5555555555')}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+      }), ADS_ON)).toMatch(/5555555555/u);
+    });
+
+    it('rejects a missing, duplicated or unexpected placement', () => {
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adLoader()}`,
+      }), ADS_ON)).toMatch(/after-body/u);
+
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+      }), ADS_ON)).toMatch(/in-body/u);
+
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adUnit('sidebar', AD_CLIENT, SLOT_IN)}${adLoader()}`,
+      }), ADS_ON)).toMatch(/sidebar/u);
+    });
+
+    it('rejects a missing, duplicated, foreign or unaccompanied loader', () => {
+      const units = `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}`;
+
+      expect(issuesFor(articlesWithAds({ 'example/index.html': units }), ADS_ON))
+        .toMatch(/loader/u);
+      expect(issuesFor(articlesWithAds({ 'example/index.html': `${units}${adLoader()}${adLoader()}` }), ADS_ON))
+        .toMatch(/2 advertising loaders/u);
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${units}${adLoader(`${ADSENSE_LOADER_ORIGIN}/pagead/js/adsbygoogle.js?client=ca-pub-9999999999999999`)}`,
+      }), ADS_ON)).toMatch(/loads advertising from .*ca-pub-9999999999999999/u);
+      expect(issuesFor(articlesWithAds({ 'example/index.html': adLoader() }), ADS_ON))
+        .toMatch(/loader/u);
+    });
+
+    it('agrees with a partly configured account: one slot means one unit', () => {
+      const oneSlot = {
+        analytics: null,
+        advertising: { client: AD_CLIENT, loaderUrl: AD_LOADER_URL, slots: { 'after-body': SLOT_AFTER } },
+      };
+
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+        'ko/example/index.html': `${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+      }), oneSlot)).toBe('');
+
+      // The dropped placement must not reappear.
+      expect(issuesFor(articlesWithAds({
+        'example/index.html': `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+        'ko/example/index.html': `${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`,
+      }), oneSlot)).toMatch(/in-body/u);
+    });
+
+    it('agrees with an account that has no usable slot: no units, no loader', () => {
+      const noSlots = {
+        analytics: null,
+        advertising: { client: AD_CLIENT, loaderUrl: AD_LOADER_URL, slots: {} },
+      };
+
+      expect(issuesFor({}, noSlots)).toBe('');
+      expect(issuesFor({ 'example/index.html': adLoader() }, noSlots)).toMatch(/loader/u);
+    });
+
+    it('leaves prose containing a slot-shaped number alone', () => {
+      const prose = articlesWithAds();
+      prose['example/index.html'] =
+        `${adUnit('in-body', AD_CLIENT, SLOT_IN)}${adUnit('after-body', AD_CLIENT, SLOT_AFTER)}${adLoader()}`
+        + '<p>We processed 1234567890 events, and 9876543210 rows, last quarter.</p>';
+
+      expect(issuesFor(prose, ADS_ON)).toBe('');
+    });
+
+    it('still rejects every advertising token when none was configured', () => {
+      expect(issuesFor({ 'example/index.html': adUnit('in-body') }, NOTHING))
+        .toMatch(/adsbygoogle/u);
+    });
   });
 });

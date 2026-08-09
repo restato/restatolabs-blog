@@ -9,9 +9,13 @@ import {
   pagePath,
   trustPage,
 } from '@/lib/publisher';
+import { isAdvertisingEnabled } from '@/lib/adConfig';
 
 const locale = 'en' as const;
 const page = trustPage('disclaimer');
+
+// Stated from the build, so the sentence cannot outlive the fact.
+const advertisingConfigured = isAdvertisingEnabled(import.meta.env, Astro.site ?? undefined);
 const description =
   'What technical articles on this site can and cannot tell you, how AI assistance is used, and '
   + 'what external links mean.';
@@ -72,8 +76,12 @@ const description =
         endorsement from that vendor.
       </p>
       <p>
-        This site carries no sponsored content and no paid links. No advertising is served on it at
-        present.
+        This site carries no sponsored content and no paid links.
+        {
+          advertisingConfigured
+            ? ' Advertising is served on article pages through Google AdSense; it is labelled, and it never influences what we publish.'
+            : ' No advertising is served on it at present.'
+        }
       </p>
     </section>
 

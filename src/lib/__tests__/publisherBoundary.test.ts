@@ -27,6 +27,8 @@ import {
   buildWebSiteJsonLd,
   getStaticPageAlternates,
 } from '@/lib/publisher';
+import { isAdvertisingEnabled } from '@/lib/adConfig';
+import { getAnalyticsConfig, isAnalyticsConfigured } from '@/lib/runtimeEnvironment';
 import { CONSENT_COPY_SURFACES, presentTenseEnablingClaims, visibleCopy } from './consentCopy';
 import { prohibitedRouteReferences } from './routeBoundary';
 
@@ -34,6 +36,25 @@ const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
 /** The roots that render HTML. Everything a visitor can click starts here. */
 const renderedRoots = ['src/pages', 'src/layouts', 'src/components'];
+
+/**
+ * The only modules allowed to name an analytics or advertising vendor.
+ *
+ * Two components render one behind a fail-closed gate; two config modules state
+ * its endpoint so the loader and the privacy disclosure cannot describe
+ * different destinations. Nothing else may mention one, in any root.
+ */
+const VENDOR_TOKEN_OWNERS: readonly string[] = [
+  'src/components/Analytics.astro',
+  'src/components/AdSlot.astro',
+  'src/lib/runtimeEnvironment.ts',
+  'src/lib/adConfig.ts',
+];
+
+/** Rendered sources plus `src/lib`, which the Task 5 scan never covered. */
+function vendorTokenSources(): { path: string; text: string }[] {
+  return [...renderedSources, ...readSourcesUnder('src/lib')];
+}
 
 
 /** Loader fragments for analytics and advertising, which Task 5 must not ship. */
@@ -117,8 +138,8 @@ const exclusiveEvidenceClaims = [
   /때에만 글을 발행합니다/u,
 ];
 
-/** Every rendered source file, as `repo/relative/path` plus its text. */
-function readRenderedSources(): { path: string; text: string }[] {
+/** Every source file below a root, as `repo/relative/path` plus its text. */
+function readSourcesUnder(...roots: string[]): { path: string; text: string }[] {
   const files: { path: string; text: string }[] = [];
 
   function walk(relativeDirectory: string): void {
@@ -128,21 +149,24 @@ function readRenderedSources(): { path: string; text: string }[] {
     for (const item of readdirSync(absolute, { withFileTypes: true })) {
       const relativePath = `${relativeDirectory}/${item.name}`;
       if (item.isDirectory()) {
-        walk(relativePath);
+        if (item.name !== '__tests__') walk(relativePath);
         continue;
       }
 
+      // Test files are not rendered surfaces: their fixtures and their
+      // descriptions of a prohibited thing are not copy anybody reads.
+      if (/\.test\.ts$/u.test(item.name)) continue;
       if (!/\.(astro|ts)$/u.test(item.name)) continue;
       files.push({ path: relativePath, text: readFileSync(join(repositoryRoot, relativePath), 'utf8') });
     }
   }
 
-  for (const root of renderedRoots) walk(root);
+  for (const root of roots) walk(root);
 
   return files;
 }
 
-const renderedSources = readRenderedSources();
+const renderedSources = readSourcesUnder(...renderedRoots);
 
 function readSource(relativePath: string): string {
   return readFileSync(join(repositoryRoot, relativePath), 'utf8');
@@ -407,14 +431,49 @@ describe('rendered source boundary', () => {
       .toEqual([]);
   });
 
-  it('loads no analytics or advertising script', () => {
-    const offenders = renderedSources.flatMap(source =>
-      prohibitedScriptTokens
-        .filter(token => source.text.includes(token))
-        .map(token => `${source.path}: ${token}`),
-    );
+  it('names an analytics or advertising vendor only in the modules that own one', () => {
+    // Task 5 banned these tokens outright, because nothing was allowed to load a
+    // vendor at all. Task 8 gives exactly four modules a reason to name one: the
+    // two components that render a vendor behind a fail-closed gate, and the two
+    // config modules that state its endpoint. Everywhere else the ban stands, and
+    // the scan is now WIDER than the one it replaces — it also reads `src/lib`,
+    // which the old check never looked at.
+    const offenders = vendorTokenSources()
+      .filter(source => !VENDOR_TOKEN_OWNERS.includes(source.path))
+      .flatMap(source =>
+        prohibitedScriptTokens
+          .filter(token => source.text.includes(token))
+          .map(token => `${source.path}: ${token}`),
+      );
 
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps that allowlist honest: every named owner exists and still needs it', () => {
+    const scanned = vendorTokenSources();
+
+    for (const owner of VENDOR_TOKEN_OWNERS) {
+      const source = scanned.find(candidate => candidate.path === owner);
+
+      expect(source, `${owner} is allowlisted but was not scanned`).toBeDefined();
+      // An owner that no longer names a vendor must leave the allowlist, so the
+      // exemption cannot outlive the reason for it.
+      expect(
+        prohibitedScriptTokens.some(token => source!.text.includes(token)),
+        `${owner} is allowlisted but names no vendor token`,
+      ).toBe(true);
+    }
+  });
+
+  it('still forbids a vendor token in a file that has no business with one', () => {
+    // The allowlist is a list of paths, not a pattern, so a new file cannot
+    // inherit an exemption by being named similarly.
+    const scanned = vendorTokenSources().map(source => source.path);
+
+    expect(scanned).toContain('src/lib/publisher.ts');
+    expect(scanned).toContain('src/layouts/BaseLayout.astro');
+    expect(VENDOR_TOKEN_OWNERS).not.toContain('src/layouts/BaseLayout.astro');
+    expect(VENDOR_TOKEN_OWNERS.filter(owner => !owner.startsWith('src/'))).toEqual([]);
   });
 
   it('keeps the consent banner to consent state alone', () => {
@@ -575,20 +634,63 @@ describe('analytics consent scope', () => {
     expect(korean).toMatch(/광고 동의(?:가|는)? 아닙니다|광고에는 적용되지 않습니다/u);
   });
 
-  it('claims no measurement is switched on while no analytics loader exists', () => {
-    // The rule is conditional on the fact that makes the claim false. If a later
-    // task really does ship a loader, this guard is expected to be revisited
-    // alongside it rather than quietly bypassed.
-    const loaderExists = renderedSources.some(source =>
-      prohibitedScriptTokens.some(token => source.text.includes(token)));
-
-    expect(loaderExists).toBe(false);
+  it('claims no measurement is switched on while none is configured', () => {
+    // Task 5 conditioned this on "no loader exists in the source tree", and said
+    // it should be revisited alongside a real loader rather than bypassed. Task 8
+    // ships one, so the condition moves to the fact that actually decides whether
+    // the copy is true: whether THIS BUILD has analytics configured. It does not
+    // — an unconfigured checkout is what `npm run build` produces — so the claim
+    // ban is enforced exactly as before, on the same surfaces and patterns.
+    expect(getAnalyticsConfig(import.meta.env as unknown as Record<string, unknown>)).toBeNull();
+    expect(isAnalyticsConfigured({})).toBe(false);
 
     const offenders = CONSENT_COPY_SURFACES.flatMap(file =>
       presentTenseEnablingClaims(readSource(file)).map(pattern => `${file}: ${pattern}`),
     );
 
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps a truthful sentence for the configured build on every consent surface', () => {
+    // The other half of the same rule: copy that describes measurement must
+    // exist for the state where measurement is real, and must name the provider
+    // and the condition. Asserted on the source because both branches live
+    // there; `adPlacement.test.ts` proves the rendered result.
+    const surfaces = [
+      'src/components/ConsentBanner.astro',
+      'src/pages/privacy.astro',
+      'src/pages/ko/privacy.astro',
+    ];
+
+    for (const file of surfaces) {
+      const text = visibleCopy(readSource(file));
+
+      expect(text, `${file} does not branch on configuration`)
+        .toMatch(/isAnalyticsConfigured|analyticsConfigured/u);
+      expect(text, `${file} does not name the provider`).toMatch(/Google Analytics/u);
+    }
+
+    const english = visibleCopy(readSource('src/components/ConsentBanner.astro'));
+    expect(english).toMatch(/loads only if you allow it/iu);
+    expect(english).toMatch(/nothing is requested from Google before you do/iu);
+    expect(english).toMatch(/허용하셔야만 불러오며/u);
+
+    const privacy = visibleCopy(readSource('src/pages/privacy.astro'));
+    expect(privacy).toMatch(/loads only after you allow it/iu);
+    expect(privacy).toMatch(/googletagmanager|GOOGLE_TAG_ORIGIN/u);
+    expect(visibleCopy(readSource('src/pages/ko/privacy.astro'))).toMatch(/허용하셔야만 불러오며/u);
+  });
+
+  it('never describes advertising as active while none is configured', () => {
+    expect(isAdvertisingEnabled(import.meta.env as unknown as Record<string, unknown>)).toBe(false);
+
+    // The default branch of every advertising surface is the "none served" one.
+    for (const file of ['src/pages/privacy.astro', 'src/pages/ko/privacy.astro',
+      'src/pages/disclaimer.astro', 'src/pages/ko/disclaimer.astro',
+      'src/pages/editorial-policy.astro', 'src/pages/ko/editorial-policy.astro']) {
+      expect(readSource(file), `${file} does not branch on advertising configuration`)
+        .toMatch(/advertisingConfigured/u);
+    }
   });
 
   it('says in both languages that nothing runs today and the choice is for the future', () => {
