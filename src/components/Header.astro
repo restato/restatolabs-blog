@@ -7,6 +7,7 @@
 
 import type { BlogLocale } from '@/lib/blogTranslations';
 import { HEADER_PAGES, HOME_PAGE, SITE_NAME, otherLocale, pagePath } from '@/lib/publisher';
+import ThemeSwitcher from '@/components/ThemeSwitcher.astro';
 
 interface Props {
   locale: BlogLocale;
@@ -46,6 +47,7 @@ const navLabel = locale === 'ko' ? '주요 메뉴' : 'Primary';
           </a>
         )
       }
+      <ThemeSwitcher locale={locale} />
     </nav>
   </div>
 </header>

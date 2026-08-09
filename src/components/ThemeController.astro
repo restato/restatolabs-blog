@@ -1,0 +1,17 @@
+---
+import { THEME_PREFERENCES, THEME_STORAGE_KEY } from '@/lib/theme';
+
+const themePreferences = THEME_PREFERENCES.join(',');
+---
+
+<script is:inline define:vars={{ storageKey: THEME_STORAGE_KEY, themePreferences }}>
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  let preference = 'system';
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (themePreferences.split(',').includes(stored)) preference = stored;
+  } catch {}
+  const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.themePreference = preference;
+</script>
