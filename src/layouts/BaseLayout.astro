@@ -11,7 +11,7 @@
 
 import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
 import { serializeJsonLd } from '@/lib/jsonLd';
-import { SITE_NAME, absoluteUrl } from '@/lib/publisher';
+import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import '@/styles/global.css';
 
@@ -40,6 +40,11 @@ const {
 const documentTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
 const canonical = absoluteUrl(pathname);
 const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main content';
+
+// One feed per locale, so a reader subscribing from a Korean page gets Korean
+// articles. Absolute for the same reason the canonical is: a preview build must
+// not hand a feed reader a preview URL it will keep polling.
+const feed = getFeedLink(locale);
 ---
 
 <!doctype html>
@@ -55,6 +60,7 @@ const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main 
         <link rel="alternate" hreflang={alternate.lang} href={alternate.url} />
       ))
     }
+    <link rel="alternate" type="application/rss+xml" title={feed.title} href={feed.href} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />

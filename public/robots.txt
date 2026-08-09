@@ -1,0 +1,8 @@
+# Restato Labs — https://blog.restatolabs.com
+# Every page this site publishes is public and indexable. The sitemap below is
+# generated from the rendered output, so it names exactly the pages that exist.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://blog.restatolabs.com/sitemap.xml
