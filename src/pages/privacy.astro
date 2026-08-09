@@ -1,0 +1,135 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+
+const locale = 'en' as const;
+const page = trustPage('privacy');
+const description =
+  'What this site stores, what it does not, how analytics consent works, and how long anything '
+  + 'is kept.';
+---
+
+<MainLayout
+  title="Privacy policy"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Privacy policy" eyebrow="Privacy" lede={description}>
+    <section class="prose">
+      <p><strong>Last reviewed:</strong> 9 August 2026.</p>
+      <p>
+        This policy covers this blog only. {SITE_NAME} is the publisher and the point of contact:
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">What this site does not do</h2>
+      <p>
+        This is a set of static pages. There are no accounts, no sign-in, no newsletter, no comment
+        system and no contact form, so the site itself asks you for nothing and stores nothing you
+        type.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Hosting</h2>
+      <p>
+        The pages are served by a content delivery provider. Like any web host, it processes
+        technical request data — such as your IP address, the page requested, the time and your
+        browser's user-agent string — in order to deliver the page and to protect the service from
+        abuse. We do not use that data to build a profile of you, and we do not combine it with
+        anything else.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Analytics and consent</h2>
+      <p>
+        No analytics or measurement script runs on this site today. When measurement is introduced,
+        it will not load until you give consent through the consent control on the page, and this
+        page will be updated to name the provider before it runs.
+      </p>
+      <p>
+        Your consent choice is stored in your browser's local storage under the key
+        <code>restatolabs.consent</code>. It is a single value — accepted or declined — and it never
+        leaves your browser. Declining is a normal outcome, not a degraded one: the site is
+        complete without it.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Advertising</h2>
+      <p>
+        No advertising is served on this site today, and no advertising script is loaded. We intend
+        to apply to a third-party advertising network in future. We do not claim to have been
+        accepted by one. If advertising is ever enabled, this page will be updated first to name
+        the network and describe the choices available to you, and ads will be clearly separated
+        from articles.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">External links</h2>
+      <p>
+        Articles link to documentation, source code and other sites as evidence. Once you follow
+        such a link, the site you arrive at applies its own privacy policy, which we do not control.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Retention</h2>
+      <ul>
+        <li>
+          <strong>Consent choice.</strong> Retained in your browser until you clear this site's
+          storage. Clearing it removes the choice and the control reappears.
+        </li>
+        <li>
+          <strong>Email you send us.</strong> Retained only while it is needed to handle the
+          request — for example, to make and check a correction — and deleted afterwards.
+        </li>
+        <li>
+          <strong>Hosting request logs.</strong> Retained by the hosting provider for a short
+          operational period under its own policy. We do not export or archive them.
+        </li>
+      </ul>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Your choices</h2>
+      <p>
+        You can clear this site's browser storage at any time to reset your consent choice. To ask
+        what we hold, or to have correspondence you sent us deleted, write to
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Children</h2>
+      <p>
+        This blog is written for software practitioners. It is not directed at children, and we do
+        not knowingly collect information from them.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Changes</h2>
+      <p>
+        If what the site does changes, this page changes before the change takes effect, and the
+        review date above is updated.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

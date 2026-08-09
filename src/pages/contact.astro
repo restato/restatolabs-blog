@@ -1,0 +1,91 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+
+const locale = 'en' as const;
+const page = trustPage('contact');
+const description =
+  `Email ${CONTACT_EMAIL} to reach ${SITE_NAME} about corrections, reuse permission, privacy `
+  + 'requests or feedback on an article.';
+---
+
+<MainLayout
+  title="Contact"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Contact" eyebrow="Contact" lede={description}>
+    <section class="prose">
+      <h2 class="section-title">How to reach us</h2>
+      <p>
+        Email is the only contact channel for this blog:
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. There is no comment system, no
+        sign-up and no contact form, so nothing you send is stored on this site.
+      </p>
+      <p>
+        We read what arrives and reply when a reply is needed. We do not promise a response time,
+        and we would rather say so than publish one we cannot keep.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Corrections</h2>
+      <p>
+        If an article is wrong, tell us and we will fix it. A correction is easiest to act on when
+        it includes:
+      </p>
+      <ul>
+        <li>The address of the page.</li>
+        <li>The sentence, command or code you believe is wrong.</li>
+        <li>What you observed instead, and where you observed it.</li>
+      </ul>
+      <p>
+        Confirmed corrections are made in the article itself and recorded there. The
+        <a href={pagePath(trustPage('editorial-policy'), locale)}>editorial policy</a> explains
+        what we do with them.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Other requests</h2>
+      <ul>
+        <li>
+          <strong>Reuse and quotation.</strong> Short quotations with a link need no permission.
+          For anything longer, ask first — see the
+          <a href={pagePath(trustPage('terms'), locale)}>terms</a>.
+        </li>
+        <li>
+          <strong>Privacy.</strong> Questions about what this site stores, or a request to delete
+          the correspondence you sent us, go to the same address. The
+          <a href={pagePath(trustPage('privacy'), locale)}>privacy policy</a> describes what is
+          held and for how long.
+        </li>
+        <li>
+          <strong>Feedback and suggestions.</strong> Tell us what you were trying to do and where
+          the article left you stuck. That is the most useful message we get.
+        </li>
+      </ul>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">What we cannot do</h2>
+      <p>
+        We cannot debug your production systems, review private code, or give legal, financial or
+        security assurances about your environment. Articles describe what worked in the setup they
+        name; see the <a href={pagePath(trustPage('disclaimer'), locale)}>disclaimer</a>.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

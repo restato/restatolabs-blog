@@ -1,0 +1,110 @@
+---
+/**
+ * Consent state, and nothing else.
+ *
+ * This release loads no analytics and no advertising, so there is nothing here
+ * to gate yet. What it does establish is the contract a later task must obey:
+ * the visitor's choice is recorded in `localStorage` under one key, mirrored
+ * onto `documentElement.dataset.consent`, and announced as a `consentchange`
+ * event. A measurement script may only ever start from that state, never from
+ * this component.
+ *
+ * The banner ships `hidden` and is revealed by script, so a page rendered
+ * without JavaScript is complete and correct: no choice is pending, because
+ * nothing that needs consent can run.
+ */
+
+import type { BlogLocale } from '@/lib/blogTranslations';
+import { pagePath, trustPage } from '@/lib/publisher';
+
+interface Props {
+  locale: BlogLocale;
+}
+
+const { locale } = Astro.props;
+
+const privacy = pagePath(trustPage('privacy'), locale);
+const copy = locale === 'ko'
+  ? {
+      label: '분석 동의',
+      text:
+        '이 사이트는 동의하기 전에는 분석 도구나 광고를 전혀 불러오지 않습니다. 동의하면 방문 통계 측정에만 사용하며, 선택은 이 브라우저에만 저장됩니다.',
+      privacy: '개인정보 처리방침',
+      accept: '동의',
+      decline: '거부',
+    }
+  : {
+      label: 'Analytics consent',
+      text:
+        'This site loads no analytics and no advertising until you allow it. If you accept, measurement is used only to count visits, and your choice is stored in this browser alone.',
+      privacy: 'Privacy policy',
+      accept: 'Accept',
+      decline: 'Decline',
+    };
+---
+
+<section class="consent" id="consent-banner" role="region" aria-labelledby="consent-title" hidden>
+  <div class="shell consent__inner">
+    <div>
+      <h2 class="visually-hidden" id="consent-title">{copy.label}</h2>
+      <p class="consent__text">
+        {copy.text} <a href={privacy}>{copy.privacy}</a>
+      </p>
+    </div>
+    <div class="consent__actions">
+      <button class="button" type="button" data-consent-choice="granted">{copy.accept}</button>
+      <button class="button button--quiet" type="button" data-consent-choice="denied">
+        {copy.decline}
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const STORAGE_KEY = 'restatolabs.consent';
+  const CHOICES = ['granted', 'denied'];
+
+  /** Storage is unavailable in some privacy modes; an unreadable choice is no choice. */
+  function readChoice(): string | null {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+
+      return stored !== null && CHOICES.includes(stored) ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeChoice(choice: string): void {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, choice);
+    } catch {
+      // A refused write still applies to this page view; it just will not persist.
+    }
+  }
+
+  function apply(choice: string): void {
+    document.documentElement.dataset.consent = choice;
+    document.dispatchEvent(new CustomEvent('consentchange', { detail: { consent: choice } }));
+  }
+
+  const banner = document.getElementById('consent-banner');
+  const stored = readChoice();
+
+  if (stored !== null) {
+    apply(stored);
+  } else if (banner !== null) {
+    banner.hidden = false;
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-consent-choice]')) {
+    button.addEventListener('click', () => {
+      const choice = button.dataset.consentChoice;
+      if (choice === undefined || !CHOICES.includes(choice)) return;
+
+      writeChoice(choice);
+      apply(choice);
+      if (banner !== null) banner.hidden = true;
+    });
+  }
+</script>

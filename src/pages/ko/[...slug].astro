@@ -1,0 +1,62 @@
+---
+/**
+ * 한국어 글은 `/ko/<slug>/`에 발행합니다. 영어 경로와 같은 규칙을 따릅니다.
+ * 검토를 마친 문서가 실제로 붙어 있는 경로만 생성하고, 대체 언어 링크는 실제로
+ * 발행되는 쌍에서만 만듭니다.
+ */
+
+import { getCollection, render } from 'astro:content';
+import MainLayout from '@/layouts/MainLayout.astro';
+import BlogArticle from '@/components/BlogArticle.astro';
+import { projectSiteRoutes, publishedRoutes } from '@/lib/blogSite';
+import { getBlogAlternates } from '@/lib/blogTranslations';
+import { buildBlogPostingJsonLd, buildOrganizationJsonLd } from '@/lib/publisher';
+
+export async function getStaticPaths() {
+  const documents = await getCollection('blog');
+
+  return publishedRoutes(projectSiteRoutes(documents).ko).map(route => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+const locale = 'ko' as const;
+
+const { route } = Astro.props;
+const { data } = route.document;
+const { Content } = await render(route.document);
+---
+
+<MainLayout
+  title={data.title}
+  description={data.description}
+  locale={locale}
+  pathname={route.pathname}
+  alternates={getBlogAlternates(route.pair)}
+  translationPath={route.pair.en?.pathname ?? null}
+  ogType="article"
+  jsonLd={[
+    buildOrganizationJsonLd(),
+    buildBlogPostingJsonLd({
+      locale,
+      pathname: route.pathname,
+      title: data.title,
+      description: data.description,
+      datePublished: data.date,
+      dateModified: data.date,
+      tags: data.tags,
+    }),
+  ]}
+>
+  <BlogArticle
+    title={data.title}
+    description={data.description}
+    date={data.date}
+    locale={locale}
+    tags={data.tags}
+    maintenanceStatus={data.maintenanceStatus}
+  >
+    <Content />
+  </BlogArticle>
+</MainLayout>

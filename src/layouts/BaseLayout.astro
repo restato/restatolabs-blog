@@ -1,0 +1,75 @@
+---
+/**
+ * The document shell: head metadata, structured data, and the accessibility
+ * scaffolding every page shares.
+ *
+ * Canonicals and alternates are always absolute and always resolved against the
+ * one production origin, so a preview build cannot publish a preview URL as
+ * canonical. Alternates are passed in rather than derived, because only the
+ * caller knows whether the other language really exists.
+ */
+
+import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
+import { SITE_NAME, absoluteUrl } from '@/lib/publisher';
+import ConsentBanner from '@/components/ConsentBanner.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  locale: BlogLocale;
+  /** The site-relative path this page is canonically published at. */
+  pathname: string;
+  alternates?: BlogAlternate[];
+  jsonLd?: unknown[];
+  ogType?: 'website' | 'article';
+}
+
+const {
+  title,
+  description,
+  locale,
+  pathname,
+  alternates = [],
+  jsonLd = [],
+  ogType = 'website',
+} = Astro.props;
+
+// A page that already names the publisher does not get it twice.
+const documentTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+const canonical = absoluteUrl(pathname);
+const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main content';
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{documentTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {
+      alternates.map(alternate => (
+        <link rel="alternate" hreflang={alternate.lang} href={alternate.url} />
+      ))
+    }
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta name="twitter:card" content="summary" />
+    {
+      jsonLd.map(document => (
+        <script type="application/ld+json" is:inline set:html={JSON.stringify(document)} />
+      ))
+    }
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{skipLabel}</a>
+    <slot />
+    <ConsentBanner locale={locale} />
+  </body>
+</html>

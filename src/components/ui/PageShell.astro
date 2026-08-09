@@ -1,0 +1,31 @@
+---
+/**
+ * One page heading, one reading column.
+ *
+ * Every page uses it so the `h1`, the standfirst and the content start at the
+ * same rhythm, and so no page invents its own heading structure.
+ */
+
+interface Props {
+  title: string;
+  /** A short standfirst under the title. */
+  lede?: string;
+  /** A short category line above the title. */
+  eyebrow?: string;
+  /** Whether the body may use the full shell rather than the reading measure. */
+  wide?: boolean;
+}
+
+const { title, lede, eyebrow, wide = false } = Astro.props;
+---
+
+<div class:list={['shell', !wide && 'shell--reading']}>
+  <header class="page-header">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h1 class="page-title">{title}</h1>
+    {lede && <p class="lede">{lede}</p>}
+  </header>
+  <div class:list={['page-body', 'stack', !wide && 'measure']}>
+    <slot />
+  </div>
+</div>

@@ -1,0 +1,86 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+
+const locale = 'ko' as const;
+const page = trustPage('disclaimer');
+const description =
+  '이 사이트의 기술 글이 무엇을 말해 줄 수 있고 무엇을 말해 줄 수 없는지, AI는 어떻게 활용하는지, '
+  + '외부 링크는 무슨 뜻인지 밝힙니다.';
+---
+
+<MainLayout
+  title="면책 고지"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.en}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="면책 고지" eyebrow="면책" lede={description}>
+    <section class="prose">
+      <h2 class="section-title">기술 내용</h2>
+      <p>
+        글은 발행 시점에, 글에 적힌 도구와 라이브러리 버전으로, 특정 환경에서 관찰한 결과를
+        담습니다. 소프트웨어는 글이 쓰인 뒤에도 계속 바뀝니다. 그때 동작하던 명령어가 여러분의
+        장비, 런타임 버전, 사업자 환경에서는 다르게 동작할 수 있습니다.
+      </p>
+      <p>
+        여기서 가져가신 내용은 운영 환경에 적용하기 전에 부담 없이 되돌릴 수 있는 환경에서 먼저
+        확인해 주세요. 데이터를 지우거나 인프라를 바꾸거나 자격 증명을 교체하는 명령은 특히
+        조심하셔야 합니다.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">AI 활용</h2>
+      <p>
+        우리는 초안 작성, 영어와 한국어 사이의 번역, 코드 뼈대 만들기에 AI의 도움을 받습니다.
+        다만 모델의 출력만 근거로 삼아 글을 발행하지는 않습니다. 발행 전에 사람이 주장을 확인하고,
+        코드를 실행하거나 읽어 보고, 출처를 확인합니다. 그 검토를 지나 남은 오류는 우리의 잘못이며,
+        발견되면 정정합니다.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">보증과 전문 자문이 아님</h2>
+      <p>
+        내용은 명시적이든 묵시적이든 어떠한 보증 없이 제공됩니다. 법률·재무·보안·규제 준수에 대한
+        자문이 아니며, 설명한 방식이 여러분의 시스템, 데이터, 의무에 적합하다는 보장도 아닙니다.
+        환경에 대한 판단은 여러분의 몫입니다.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">외부 링크와 제3자</h2>
+      <p>
+        외부 링크는 문서, 저장소, 변경 기록 같은 근거를 가리키며 추천이 아닙니다. 링크된 사이트를
+        통제하지 않으므로 그 내용이나 접속 가능 여부에 책임지지 않습니다. 제품이나 업체를 언급한
+        것이 제휴, 후원, 추천을 뜻하지도 않습니다.
+      </p>
+      <p>
+        이 사이트에는 협찬 콘텐츠와 유료 링크가 없으며, 현재 광고도 게재하지 않습니다.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">유지 관리 상태</h2>
+      <p>
+        각 글에는 계속 관리하는 글인지, 기록으로 남겨 둔 글인지 표시합니다. 기록으로 남긴 글은 그
+        시점의 사실을 보여 주기 위해 두는 것이며 최신 상태로 갱신하지 않습니다. 오래된 내용이
+        문제가 된다면 {SITE_NAME}의
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>로 알려 주시고, 정정 처리 방식은
+        <a href={pagePath(trustPage('editorial-policy'), locale)}>편집 원칙</a>을 참고해 주세요.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

@@ -1,0 +1,36 @@
+---
+/**
+ * One article in a listing. It is rendered only for an article that exists:
+ * listings never manufacture a card for a planned-but-uncopied target.
+ */
+
+import type { BlogLocale } from '@/lib/blogTranslations';
+import { formatArticleDate, toDateAttribute } from '@/lib/format';
+
+interface Props {
+  href: string;
+  title: string;
+  description: string;
+  date: Date;
+  locale: BlogLocale;
+  tags?: readonly string[];
+}
+
+const { href, title, description, date, locale, tags = [] } = Astro.props;
+const tagsLabel = locale === 'ko' ? '주제' : 'Topics';
+---
+
+<li class="card">
+  <h3 class="card__title"><a href={href}>{title}</a></h3>
+  <p class="card__meta">
+    <time datetime={toDateAttribute(date)}>{formatArticleDate(date, locale)}</time>
+  </p>
+  <p class="card__description">{description}</p>
+  {
+    tags.length > 0 && (
+      <ul class="chip-list" aria-label={tagsLabel}>
+        {tags.map(tag => <li class="chip">{tag}</li>)}
+      </ul>
+    )
+  }
+</li>

@@ -1,0 +1,395 @@
+/**
+ * The publisher boundary: who this site says it is, where it says it lives, and
+ * what it is not allowed to grow back.
+ *
+ * Two kinds of check live here on purpose. The structured-data helpers are
+ * exercised as code, because a JSON-LD publisher that drifts from the visible
+ * one is the exact failure Google reads as an inconsistent property. The page,
+ * layout and component sources are read as text, because the prohibited
+ * surfaces — application navigation, tag archives, the old origin, analytics
+ * and advertising loaders — are things a template can reintroduce without any
+ * module ever importing them.
+ */
+
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { BLOG_ORIGIN } from '@/lib/blogTranslations';
+import {
+  CONTACT_EMAIL,
+  HOME_PAGE,
+  PUBLISHER,
+  TRUST_PAGES,
+  absoluteUrl,
+  buildBlogPostingJsonLd,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  getStaticPageAlternates,
+} from '@/lib/publisher';
+
+const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
+
+/** The roots that render HTML. Everything a visitor can click starts here. */
+const renderedRoots = ['src/pages', 'src/layouts', 'src/components'];
+
+/**
+ * Route prefixes owned by the application half of `restato/restato.github.io`,
+ * plus the tag archives the initial release deliberately does not generate.
+ * A local link to any of them would publish a route this repository has no
+ * page for.
+ */
+const prohibitedLinkPrefixes = [
+  '/tools/',
+  '/games/',
+  '/projects/',
+  '/jobs/',
+  '/chat/',
+  '/anonymous-chat/',
+  '/tag/',
+  '/tags/',
+  '/blog/',
+];
+
+/** Loader fragments for analytics and advertising, which Task 5 must not ship. */
+const prohibitedScriptTokens = [
+  'googletagmanager',
+  'google-analytics',
+  'gtag(',
+  'adsbygoogle',
+  'pagead2',
+  'partner.googleadservices',
+];
+
+/** Claims the site has no evidence for and must never make. */
+const prohibitedClaimPatterns = [
+  /adsense[^.]{0,60}\b(approved|approval|verified)\b/iu,
+  /\baward[- ]winning\b/iu,
+  /\b(certified|accredited)\b/iu,
+];
+
+/** Every rendered source file, as `repo/relative/path` plus its text. */
+function readRenderedSources(): { path: string; text: string }[] {
+  const files: { path: string; text: string }[] = [];
+
+  function walk(relativeDirectory: string): void {
+    const absolute = join(repositoryRoot, relativeDirectory);
+    if (!existsSync(absolute)) return;
+
+    for (const item of readdirSync(absolute, { withFileTypes: true })) {
+      const relativePath = `${relativeDirectory}/${item.name}`;
+      if (item.isDirectory()) {
+        walk(relativePath);
+        continue;
+      }
+
+      if (!/\.(astro|ts)$/u.test(item.name)) continue;
+      files.push({ path: relativePath, text: readFileSync(join(repositoryRoot, relativePath), 'utf8') });
+    }
+  }
+
+  for (const root of renderedRoots) walk(root);
+
+  return files;
+}
+
+const renderedSources = readRenderedSources();
+
+function readSource(relativePath: string): string {
+  return readFileSync(join(repositoryRoot, relativePath), 'utf8');
+}
+
+/** Every `href="..."` value a rendered source hands to the browser. */
+function linkTargets(text: string): string[] {
+  return [...text.matchAll(/href\s*=\s*["'{`]([^"'`}]*)["'`}]/gu)].map(match => match[1]!);
+}
+
+/** The file that serves a route, accepting both `about.astro` and `about/index.astro`. */
+function pageFileFor(pathname: string): string | null {
+  const segments = pathname.replace(/^\/|\/$/gu, '');
+  const candidates = segments === ''
+    ? ['src/pages/index.astro']
+    : [`src/pages/${segments}.astro`, `src/pages/${segments}/index.astro`];
+
+  return candidates.find(candidate => existsSync(join(repositoryRoot, candidate))) ?? null;
+}
+
+/**
+ * The public contact, however a template spells it: pages render it from
+ * `CONTACT_EMAIL` rather than repeating the address, and the address itself is
+ * asserted against the identity module above.
+ */
+const CONTACT_REFERENCE = /restatolabs@gmail\.com|CONTACT_EMAIL/u;
+
+/** The topics each trust page must actually cover, in each language. */
+const trustCoverage: Record<string, { en: RegExp[]; ko: RegExp[] }> = {
+  about: {
+    en: [/Restato Labs/u, /editorial/iu, /scope/iu],
+    ko: [/Restato Labs/u, /편집/u, /범위/u],
+  },
+  contact: {
+    en: [CONTACT_REFERENCE, /correction/iu],
+    ko: [CONTACT_REFERENCE, /정정/u],
+  },
+  privacy: {
+    en: [/consent/iu, /analytic/iu, /advertis/iu, /retain|retention/iu, /local storage|localStorage/iu],
+    ko: [/동의/u, /분석/u, /광고/u, /보관/u, /로컬 스토리지/u],
+  },
+  terms: {
+    en: [/copyright|©/iu, /liabilit/iu, /external link/iu],
+    ko: [/저작권/u, /책임/u, /외부 링크/u],
+  },
+  disclaimer: {
+    en: [/warrant/iu, /external link/iu, /AI/u],
+    ko: [/보증/u, /외부 링크/u, /AI/u],
+  },
+  'editorial-policy': {
+    en: [/AI-assisted|AI assistance/iu, /correction/iu, /review/iu, /external link/iu],
+    ko: [/AI/u, /정정/u, /검토/u, /외부 링크/u],
+  },
+};
+
+describe('publisher identity', () => {
+  it('names Restato Labs, the public contact and the canonical origin', () => {
+    expect(PUBLISHER).toMatchObject({
+      '@type': 'Organization',
+      name: 'Restato Labs',
+      url: 'https://blog.restatolabs.com/',
+      email: 'restatolabs@gmail.com',
+    });
+    expect(CONTACT_EMAIL).toBe('restatolabs@gmail.com');
+    expect(PUBLISHER.url).toBe(`${BLOG_ORIGIN}/`);
+  });
+
+  it('resolves every page URL against the one canonical origin', () => {
+    expect(absoluteUrl('/')).toBe('https://blog.restatolabs.com/');
+    expect(absoluteUrl('/ko/about/')).toBe('https://blog.restatolabs.com/ko/about/');
+  });
+
+  it('publishes the same publisher in Organization, WebSite and BlogPosting', () => {
+    const organization = buildOrganizationJsonLd();
+    const website = buildWebSiteJsonLd('en');
+    const posting = buildBlogPostingJsonLd({
+      locale: 'en',
+      pathname: '/example/',
+      title: 'Example',
+      description: 'An example article.',
+      datePublished: new Date('2026-01-02T00:00:00Z'),
+      dateModified: new Date('2026-01-03T00:00:00Z'),
+      tags: ['astro'],
+    });
+
+    expect(organization).toMatchObject({ '@type': 'Organization', name: 'Restato Labs' });
+    expect(website['@type']).toBe('WebSite');
+    expect(posting['@type']).toBe('BlogPosting');
+    expect(website.publisher).toEqual(PUBLISHER);
+    expect(posting.publisher).toEqual(PUBLISHER);
+    expect(posting.author).toEqual(PUBLISHER);
+  });
+
+  it('keeps every structured-data URL on the canonical origin', () => {
+    const documents = [
+      buildOrganizationJsonLd(),
+      buildWebSiteJsonLd('en'),
+      buildWebSiteJsonLd('ko'),
+      buildBlogPostingJsonLd({
+        locale: 'ko',
+        pathname: '/ko/example/',
+        title: '예시',
+        description: '예시 글입니다.',
+        datePublished: new Date('2026-01-02T00:00:00Z'),
+        dateModified: new Date('2026-01-02T00:00:00Z'),
+        tags: [],
+      }),
+    ];
+
+    const urls = [...JSON.stringify(documents).matchAll(/https?:\/\/[^"']+/gu)].map(match => match[0]);
+
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter(url => !url.startsWith(`${BLOG_ORIGIN}/`) && !url.startsWith('https://schema.org')))
+      .toEqual([]);
+  });
+
+  it('describes the Korean WebSite in Korean and at the Korean home', () => {
+    const website = buildWebSiteJsonLd('ko');
+
+    expect(website.inLanguage).toBe('ko');
+    expect(website.url).toBe('https://blog.restatolabs.com/ko/');
+  });
+});
+
+describe('trust routes', () => {
+  it('covers exactly the six required trust pages in both languages', () => {
+    expect(TRUST_PAGES.map(page => page.key)).toEqual([
+      'about',
+      'contact',
+      'privacy',
+      'terms',
+      'disclaimer',
+      'editorial-policy',
+    ]);
+    expect(TRUST_PAGES.map(page => page.en)).toEqual([
+      '/about/',
+      '/contact/',
+      '/privacy/',
+      '/terms/',
+      '/disclaimer/',
+      '/editorial-policy/',
+    ]);
+    expect(TRUST_PAGES.map(page => page.ko)).toEqual([
+      '/ko/about/',
+      '/ko/contact/',
+      '/ko/privacy/',
+      '/ko/terms/',
+      '/ko/disclaimer/',
+      '/ko/editorial-policy/',
+    ]);
+  });
+
+  it('builds reciprocal alternates for every static page', () => {
+    expect(getStaticPageAlternates(HOME_PAGE)).toEqual([
+      { lang: 'en', url: 'https://blog.restatolabs.com/' },
+      { lang: 'ko', url: 'https://blog.restatolabs.com/ko/' },
+      { lang: 'x-default', url: 'https://blog.restatolabs.com/' },
+    ]);
+
+    const about = TRUST_PAGES.find(page => page.key === 'about')!;
+
+    expect(getStaticPageAlternates(about)).toEqual([
+      { lang: 'en', url: 'https://blog.restatolabs.com/about/' },
+      { lang: 'ko', url: 'https://blog.restatolabs.com/ko/about/' },
+      { lang: 'x-default', url: 'https://blog.restatolabs.com/about/' },
+    ]);
+  });
+
+  it('has a page file behind every declared route', () => {
+    const declared = [HOME_PAGE, ...TRUST_PAGES].flatMap(page => [page.en, page.ko]);
+
+    expect(declared.filter(pathname => pageFileFor(pathname) === null)).toEqual([]);
+  });
+
+  it('covers the required trust topics in both languages', () => {
+    const missing: string[] = [];
+
+    for (const page of TRUST_PAGES) {
+      const coverage = trustCoverage[page.key]!;
+
+      for (const [locale, patterns] of [['en', coverage.en], ['ko', coverage.ko]] as const) {
+        const file = pageFileFor(locale === 'en' ? page.en : page.ko)!;
+        const text = readSource(file);
+
+        for (const pattern of patterns) {
+          if (!pattern.test(text)) missing.push(`${file}: ${pattern}`);
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it('links the editorial policy from the shared footer and the article body', () => {
+    for (const file of ['src/components/Footer.astro', 'src/components/BlogArticle.astro']) {
+      expect(readSource(file)).toContain('editorial-policy');
+    }
+  });
+
+  it('renders the publisher name and public contact in the shared footer', () => {
+    const footer = readSource('src/components/Footer.astro');
+
+    // Both come from the identity module, so the visible footer and the
+    // structured data cannot drift apart by editing one of them.
+    expect(footer).toMatch(/SITE_NAME|PUBLISHER\.name|Restato Labs/u);
+    expect(footer).toMatch(CONTACT_REFERENCE);
+    expect(footer).toContain('mailto:');
+  });
+});
+
+describe('rendered source boundary', () => {
+  it('reads at least the layouts, components and pages it is meant to guard', () => {
+    const paths = renderedSources.map(source => source.path);
+
+    expect(paths).toContain('src/layouts/BaseLayout.astro');
+    expect(paths).toContain('src/layouts/MainLayout.astro');
+    expect(paths).toContain('src/pages/index.astro');
+    expect(paths).toContain('src/pages/ko/index.astro');
+    expect(paths).toContain('src/pages/[...slug].astro');
+    expect(paths).toContain('src/pages/ko/[...slug].astro');
+  });
+
+  it('links to no application route and no tag archive', () => {
+    const offenders = renderedSources.flatMap(source =>
+      linkTargets(source.text)
+        .filter(target => prohibitedLinkPrefixes.some(prefix => target.startsWith(prefix)))
+        .map(target => `${source.path}: ${target}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('never names the old origin', () => {
+    expect(renderedSources.filter(source => source.text.includes('restato.github.io')).map(s => s.path))
+      .toEqual([]);
+  });
+
+  it('loads no analytics or advertising script', () => {
+    const offenders = renderedSources.flatMap(source =>
+      prohibitedScriptTokens
+        .filter(token => source.text.includes(token))
+        .map(token => `${source.path}: ${token}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps the consent banner to consent state alone', () => {
+    const banner = readSource('src/components/ConsentBanner.astro');
+
+    expect(banner).toMatch(/localStorage/u);
+    expect(banner).not.toMatch(/script\s+(?:async\s+)?src=/u);
+  });
+
+  it('makes no unsupported claim', () => {
+    const offenders = renderedSources.flatMap(source =>
+      prohibitedClaimPatterns
+        .filter(pattern => pattern.test(source.text))
+        .map(pattern => `${source.path}: ${pattern}`),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('uses no emoji as an interface icon', () => {
+    // `Emoji_Presentation` rather than `Extended_Pictographic`, so a typographic
+    // mark that happens to have an emoji code point — "©" in the footer notice —
+    // is not mistaken for a pictorial icon. A forced emoji rendering (U+FE0F) is
+    // caught either way.
+    const emoji = /\p{Emoji_Presentation}|\uFE0F/u;
+    const offenders = renderedSources
+      .filter(source => emoji.test(source.text))
+      .map(source => source.path);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('advertises alternates from the published pair, never the planned one', () => {
+    const offenders = renderedSources
+      .filter(source => source.text.includes('plannedPair'))
+      .map(source => source.path);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('declares the Korean locale on every page below /ko/ and English elsewhere', () => {
+    const offenders = renderedSources
+      .filter(source => source.path.startsWith('src/pages/'))
+      .filter((source) => {
+        const expected = source.path.startsWith('src/pages/ko/') ? 'ko' : 'en';
+
+        return !source.text.includes(`locale="${expected}"`) && !source.text.includes(`locale={'${expected}'}`)
+          && !source.text.includes(`const locale = '${expected}'`);
+      })
+      .map(source => source.path);
+
+    expect(offenders).toEqual([]);
+  });
+});
