@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
+    "@axe-core/playwright": "4.11.2",
     "@playwright/test": "1.61.1",
     "typescript": "5.7.3",
     "vitest": "4.1.10"

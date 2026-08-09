@@ -379,10 +379,16 @@ main {
   font-size: 0.875rem;
 }
 
-.prose table {
-  display: block;
+/* The wrapper scrolls, not the table: see `rehypeScrollableTables` in
+   `astro.config.mjs`. A focusable container is what lets a keyboard reader
+   reach the columns a narrow screen pushes out of view. */
+.prose .table-scroll {
   width: 100%;
   overflow-x: auto;
+}
+
+.prose table {
+  width: 100%;
   border-collapse: collapse;
 }
 

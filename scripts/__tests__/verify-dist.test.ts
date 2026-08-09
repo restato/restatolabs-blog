@@ -27,6 +27,7 @@ import {
   MAX_FILE_BYTES,
   REQUIRED_OUTPUT_FILES,
   inspectDist,
+  readDeploymentCommit,
   readVendorExpectation,
   verifyDist,
 } from '../verify-dist.mjs';
@@ -1026,5 +1027,70 @@ describe('release gate against configured vendor output', () => {
       expect(issuesFor({ 'example/index.html': adUnit('in-body') }, NOTHING))
         .toMatch(/adsbygoogle/u);
     });
+  });
+});
+
+
+describe('deployment commit marker in the output', () => {
+  const SHA = 'a'.repeat(40);
+  const MARKER = `<meta name="restatolabs:deployment-commit" content="${SHA}">`;
+
+  function siteWithMarker(markup: Record<string, string>): string {
+    const overrides: Record<string, string> = {};
+    for (const [file, body] of Object.entries(markup)) {
+      const route = `/${file.slice(0, -'index.html'.length)}`;
+      const isArticle = route !== '/' && route !== '/ko/';
+      overrides[file] = pageHtml(route, {
+        body,
+        ...(isArticle ? {} : { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}${route}` }] }),
+      });
+    }
+
+    return validSite(overrides);
+  }
+
+  const EVERY_PAGE = ['index.html', 'ko/index.html', 'example/index.html', 'ko/example/index.html'];
+
+  it('reads the commit a production build was given, and nothing else', () => {
+    const production = { PUBLIC_SITE_ENV: 'production', CF_PAGES_COMMIT_SHA: SHA };
+
+    expect(readDeploymentCommit(production)).toBe(SHA);
+    expect(readDeploymentCommit({ ...production, PUBLIC_SITE_ORIGIN: '' })).toBeNull();
+    expect(readDeploymentCommit({ PUBLIC_SITE_ENV: 'preview', CF_PAGES_COMMIT_SHA: SHA })).toBeNull();
+    expect(readDeploymentCommit({ PUBLIC_SITE_ENV: 'production', CF_PAGES_COMMIT_SHA: SHA.toUpperCase() }))
+      .toBeNull();
+    expect(readDeploymentCommit({})).toBeNull();
+  });
+
+  it('requires no marker when the build was given no commit', () => {
+    expect(inspectDist(siteWithMarker({}), { deploymentCommit: null }).issues).toEqual([]);
+  });
+
+  it('rejects a marker in a build that was given no commit', () => {
+    const stray = siteWithMarker({ 'example/index.html': MARKER });
+
+    expect(inspectDist(stray, { deploymentCommit: null }).issues.join('\n'))
+      .toMatch(/deployment commit marker/u);
+  });
+
+  it('requires exactly one marker on every page when a commit was given', () => {
+    const all = Object.fromEntries(EVERY_PAGE.map(file => [file, MARKER]));
+    expect(inspectDist(siteWithMarker(all), { deploymentCommit: SHA }).issues).toEqual([]);
+
+    const missing = { ...all, 'ko/example/index.html': '' };
+    expect(inspectDist(siteWithMarker(missing), { deploymentCommit: SHA }).issues.join('\n'))
+      .toMatch(/0 deployment commit markers/u);
+
+    const twice = { ...all, 'example/index.html': `${MARKER}${MARKER}` };
+    expect(inspectDist(siteWithMarker(twice), { deploymentCommit: SHA }).issues.join('\n'))
+      .toMatch(/2 deployment commit markers/u);
+  });
+
+  it('rejects a marker naming a commit this build was not given', () => {
+    const wrong = Object.fromEntries(EVERY_PAGE.map(file => [file, MARKER]));
+    wrong['example/index.html'] = `<meta name="restatolabs:deployment-commit" content="${'b'.repeat(40)}">`;
+
+    expect(inspectDist(siteWithMarker(wrong), { deploymentCommit: SHA }).issues.join('\n'))
+      .toMatch(/bbbbb/u);
   });
 });

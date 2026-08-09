@@ -11,6 +11,7 @@
 
 import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { DEPLOYMENT_COMMIT_META, getDeploymentCommit } from '@/lib/runtimeEnvironment';
 import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import Analytics from '@/components/Analytics.astro';
@@ -46,6 +47,18 @@ const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main 
 // articles. Absolute for the same reason the canonical is: a preview build must
 // not hand a feed reader a preview URL it will keep polling.
 const feed = getFeedLink(locale);
+
+/**
+ * The commit this deployment was built from, when Cloudflare Pages told the
+ * build what it was. `process.env` rather than `import.meta.env`: Pages sets
+ * `CF_PAGES_COMMIT_SHA` as an ordinary build variable, not a `PUBLIC_` one, and
+ * static rendering runs in Node so it is readable here. Null in every local,
+ * preview and unconfigured build, which renders no marker at all.
+ */
+const deploymentCommit = getDeploymentCommit(
+  { ...import.meta.env, ...process.env },
+  Astro.site ?? undefined,
+);
 ---
 
 <!doctype html>
@@ -62,6 +75,13 @@ const feed = getFeedLink(locale);
       ))
     }
     <link rel="alternate" type="application/rss+xml" title={feed.title} href={feed.href} />
+    {
+      /* The only evidence a live check has of which commit is serving: Pages
+         publishes no header naming it. Absent unless production said so. */
+      deploymentCommit !== null && (
+        <meta name={DEPLOYMENT_COMMIT_META} content={deploymentCommit} />
+      )
+    }
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />

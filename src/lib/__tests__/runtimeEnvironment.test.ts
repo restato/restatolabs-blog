@@ -11,7 +11,9 @@
 import { describe, expect, it } from 'vitest';
 import { BLOG_ORIGIN } from '@/lib/blogTranslations';
 import {
+  DEPLOYMENT_COMMIT_META,
   GA4_MEASUREMENT_ID_PATTERN,
+  getDeploymentCommit,
   getAnalyticsConfig,
   getSiteEnvironment,
   isProductionSurface,
@@ -163,5 +165,61 @@ describe('analytics configuration', () => {
       { PUBLIC_SITE_ENV: 'production', PUBLIC_GA_ID: 'G-ABCD123456' },
       BLOG_ORIGIN,
     )).toEqual({ measurementId: 'G-ABCD123456' });
+  });
+});
+
+describe('deployment commit marker', () => {
+  /**
+   * Cloudflare Pages exposes no response header naming the commit it built, so
+   * the deployment has to say so itself. The marker is the smallest thing that
+   * can carry that claim: a meta element, rendered only on the production
+   * surface, holding the SHA Pages says it built. It is never invented — an
+   * absent or malformed value renders no marker at all, and live verification
+   * then fails for want of evidence rather than passing on a guess.
+   */
+  const PRODUCTION = { PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_ORIGIN: BLOG_ORIGIN };
+  const SHA = '4b81124c01d1726482f76a5d027ff65f6d128e3d';
+
+  it('reads the commit Cloudflare Pages says it built', () => {
+    expect(getDeploymentCommit({ ...PRODUCTION, CF_PAGES_COMMIT_SHA: SHA })).toBe(SHA);
+  });
+
+  it('accepts the documented equivalent for a non-Pages builder', () => {
+    expect(getDeploymentCommit({ ...PRODUCTION, PUBLIC_DEPLOYMENT_COMMIT: SHA })).toBe(SHA);
+
+    // The Pages variable wins when both are present, because that is the one
+    // the platform sets from the commit it actually checked out.
+    expect(getDeploymentCommit({
+      ...PRODUCTION,
+      CF_PAGES_COMMIT_SHA: SHA,
+      PUBLIC_DEPLOYMENT_COMMIT: 'a'.repeat(40),
+    })).toBe(SHA);
+  });
+
+  it('renders no marker outside the production surface', () => {
+    expect(getDeploymentCommit({ CF_PAGES_COMMIT_SHA: SHA })).toBeNull();
+    expect(getDeploymentCommit({ PUBLIC_SITE_ENV: 'preview', CF_PAGES_COMMIT_SHA: SHA })).toBeNull();
+    expect(getDeploymentCommit({ PUBLIC_SITE_ENV: 'development', CF_PAGES_COMMIT_SHA: SHA })).toBeNull();
+    expect(getDeploymentCommit({ ...PRODUCTION, PUBLIC_SITE_ORIGIN: '', CF_PAGES_COMMIT_SHA: SHA }))
+      .toBeNull();
+  });
+
+  it('refuses anything that is not a strict 40-character lowercase SHA', () => {
+    const rejected = [
+      '', ' ', 'HEAD', 'master', SHA.toUpperCase(), SHA.slice(0, 39), `${SHA}0`,
+      `${SHA} `, ` ${SHA}`, `${SHA}\n`, SHA.replace('4', 'g'), 'refs/heads/master',
+    ];
+
+    for (const value of rejected) {
+      expect(getDeploymentCommit({ ...PRODUCTION, CF_PAGES_COMMIT_SHA: value })).toBeNull();
+    }
+
+    for (const value of [undefined, null, true, 1, {}]) {
+      expect(getDeploymentCommit({ ...PRODUCTION, CF_PAGES_COMMIT_SHA: value })).toBeNull();
+    }
+  });
+
+  it('exposes the marker name the verifier and the layout both use', () => {
+    expect(DEPLOYMENT_COMMIT_META).toBe('restatolabs:deployment-commit');
   });
 });

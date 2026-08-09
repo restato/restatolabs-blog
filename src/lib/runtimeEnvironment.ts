@@ -153,3 +153,42 @@ export function getAnalyticsConfig(
 export function isAnalyticsConfigured(env: EnvironmentRecord, origin?: URL | string): boolean {
   return getAnalyticsConfig(env, origin) !== null;
 }
+
+/**
+ * The meta element a production deployment uses to name the commit it was built
+ * from. Read by `scripts/verify-live.mjs`, rendered by `BaseLayout.astro`.
+ */
+export const DEPLOYMENT_COMMIT_META = 'restatolabs:deployment-commit';
+
+/** A git commit: forty lowercase hex characters, and nothing else. */
+export const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/u;
+
+/**
+ * The commit this deployment was built from, or null.
+ *
+ * Cloudflare Pages exposes no response header naming the commit it built, so a
+ * live check cannot ask the platform what it deployed — the deployment has to
+ * say so itself. `CF_PAGES_COMMIT_SHA` is the value Pages sets from the commit
+ * it actually checked out, which makes it evidence rather than an assertion the
+ * repository could fabricate. `PUBLIC_DEPLOYMENT_COMMIT` is the documented
+ * equivalent for any other builder; Pages wins when both are set.
+ *
+ * Production only, and strict: a short, uppercase, padded, branch-named or
+ * absent value renders no marker at all. Live verification then fails for want
+ * of evidence, which is the right outcome — a marker that could be wrong is
+ * worse than no marker, because it would certify the wrong deployment.
+ *
+ * A commit SHA of a public repository is not sensitive; nothing else from the
+ * build environment is exposed.
+ */
+export function getDeploymentCommit(
+  env: EnvironmentRecord,
+  origin?: URL | string,
+): string | null {
+  if (!isProductionSurface(env, origin)) return null;
+
+  const declared = readEnvValue(env, 'CF_PAGES_COMMIT_SHA')
+    ?? readEnvValue(env, 'PUBLIC_DEPLOYMENT_COMMIT');
+
+  return declared !== null && COMMIT_SHA_PATTERN.test(declared) ? declared : null;
+}

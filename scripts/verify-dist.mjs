@@ -218,6 +218,64 @@ export function readVendorExpectation(env = process.env) {
   };
 }
 
+/** The meta element a production deployment names its commit with. */
+const DEPLOYMENT_COMMIT_META = 'restatolabs:deployment-commit';
+
+/**
+ * The commit a production build was told it was built from, or null.
+ *
+ * Mirrors `getDeploymentCommit` in `src/lib/runtimeEnvironment.ts`, including
+ * the production-surface precondition, so the gate expects a marker exactly
+ * when the layout renders one. Strict 40-character lowercase hex; nothing is
+ * repaired and nothing is invented.
+ *
+ * @param {Record<string, unknown>} [env]
+ * @returns {string | null}
+ */
+export function readDeploymentCommit(env = process.env) {
+  const origin = resolveExpectedOrigin(env);
+  if (env.PUBLIC_SITE_ENV !== 'production' || origin === null) return null;
+
+  const declared = typeof env.CF_PAGES_COMMIT_SHA === 'string'
+    ? env.CF_PAGES_COMMIT_SHA
+    : (typeof env.PUBLIC_DEPLOYMENT_COMMIT === 'string' ? env.PUBLIC_DEPLOYMENT_COMMIT : null);
+
+  return declared !== null && /^[0-9a-f]{40}$/u.test(declared) ? declared : null;
+}
+
+/**
+ * The deployment-marker rules for one page.
+ *
+ * A build given no commit must carry no marker anywhere — a marker with nothing
+ * behind it would be a claim about a deployment nobody made. A build given one
+ * must carry exactly one on every page, naming exactly that commit, because
+ * live verification reads it as the deployment's own statement of what is
+ * serving.
+ *
+ * @param {{route: string, html: string}} page
+ * @param {string | null} expected
+ * @returns {string[]}
+ */
+function deploymentMarkerIssues(page, expected) {
+  const markers = readMetaElements(page.html)
+    .filter(meta => meta.name === DEPLOYMENT_COMMIT_META)
+    .map(meta => meta.content ?? '');
+
+  if (expected === null) {
+    return markers.length === 0
+      ? []
+      : [`carries a deployment commit marker although this build was given no commit`];
+  }
+
+  if (markers.length !== 1) {
+    return [`declares ${markers.length} deployment commit markers, expected exactly 1`];
+  }
+
+  return markers[0] === expected
+    ? []
+    : [`names the deployment commit ${JSON.stringify(markers[0])}, expected ${expected}`];
+}
+
 /** Application-half artifacts: ONNX weights and PDF tooling assets. */
 const FORBIDDEN_FILE_SUFFIXES = ['.onnx', '.onnx.data', '.pdf'];
 
@@ -1004,11 +1062,14 @@ function advertisingIssues(page, expected, isArticle) {
  * Every reason the rendered output may not be published, with what was found.
  *
  * @param {string} distDirectory
- * @param {{vendors?: VendorExpectation}} [options]
+ * @param {{vendors?: VendorExpectation, deploymentCommit?: string | null}} [options]
  * @returns {{issues: string[], summary: DistSummary}}
  */
 export function inspectDist(distDirectory, options = {}) {
   const vendors = options.vendors ?? readVendorExpectation();
+  const deploymentCommit = options.deploymentCommit === undefined
+    ? readDeploymentCommit()
+    : options.deploymentCommit;
   if (!existsSync(distDirectory)) {
     return { issues: [`${distDirectory} does not exist; build before verifying`], summary: emptySummary() };
   }
@@ -1091,6 +1152,7 @@ export function inspectDist(distDirectory, options = {}) {
 
     pageIssues.push(...analyticsIssues(page, vendors.analytics));
     pageIssues.push(...advertisingIssues(page, vendors.advertising, isArticlePage(page.html)));
+    pageIssues.push(...deploymentMarkerIssues(page, deploymentCommit));
 
     issues.push(...[...new Set(pageIssues)].map(issue => `${page.route}: ${issue}`));
   }
