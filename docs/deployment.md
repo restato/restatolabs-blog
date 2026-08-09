@@ -180,6 +180,35 @@ Two properties make it evidence rather than decoration:
 
 `artifacts/` is git-ignored; the file is evidence to attach, not to commit.
 
+## Readability redesign release checks
+
+Run this checklist on the Cloudflare preview before merge and repeat the
+production checks after the exact merged commit is deployed:
+
+- Confirm the system, light and dark theme states apply before first paint,
+  persist across English/Korean navigation, and do not change analytics consent.
+- At 1440px, confirm English article prose stays within 46rem and Korean prose
+  stays within 42rem. Home-page cards may use the wider 75rem editorial shell.
+- Confirm an article with four or more `h2` headings has a mobile disclosure
+  below 64rem and a desktop sticky rail from 64rem. A rendered three-heading
+  article must expose neither TOC variant nor the TOC layout modifier.
+- Inspect representative English and Korean home, short article, long article,
+  and trust page surfaces at 375px, 768px and 1440px in system/light/dark.
+- At actual browser zoom 200%, verify the header, article, code, tables and TOC
+  reflow without page-level horizontal scrolling. Complete one full Tab cycle
+  through the skip link, header links, theme control, mobile TOC, prose links,
+  footer links and consent buttons, with visible focus at every stop.
+- Confirm each preview page keeps its expected title, description, canonical,
+  `hreflang`, JSON-LD, robots and sitemap behavior. Preview traffic must not
+  carry production analytics or advertising configuration.
+- Before merge, require the GitHub `quality` check and Cloudflare preview to be
+  green. After merge, resolve the 40-character `origin/master` SHA, wait for the
+  Cloudflare production deployment that names that exact commit, and run
+  `scripts/verify-live.mjs` against `https://blog.restatolabs.com`.
+- Keep GA4, Google Search Console, Naver Search Advisor and AdSense console
+  status separate from source deployment. Never mark those account-side steps
+  complete without independently observed console evidence.
+
 ## Continuous integration
 
 `.github/workflows/quality.yml` provides the required check, job name `quality`.
