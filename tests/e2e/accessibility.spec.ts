@@ -1,0 +1,160 @@
+/**
+ * Accessibility, checked two ways: an automated audit for the defects a machine
+ * can see, and explicit keyboard journeys for the ones it cannot.
+ *
+ * axe finds contrast, naming and structural problems reliably. It cannot tell
+ * you whether the skip link actually moves focus, whether a keyboard reader can
+ * reach the consent buttons, or whether focus is ever visible — and those are
+ * the failures that make a site unusable rather than merely imperfect. Both
+ * halves run on the default build, in both languages.
+ */
+
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { representativeRoutes } from './routes';
+
+const routes = representativeRoutes();
+
+/** The surfaces worth auditing: both homes, both halves of one article, one trust page. */
+const AUDITED = [
+  { path: '/', label: 'English home' },
+  { path: '/ko/', label: 'Korean home' },
+  { path: routes.bilingual.en, label: 'English article' },
+  { path: routes.bilingual.ko, label: 'Korean article' },
+  { path: '/privacy/', label: 'privacy policy' },
+];
+
+test.describe('automated audit', () => {
+  for (const { path, label } of AUDITED) {
+    test(`${label} has no detectable WCAG A or AA violation`, async ({ page }) => {
+      await page.goto(path);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+
+      // Reported with the rule and the offending markup, so a failure is
+      // actionable rather than a bare count.
+      expect(results.violations.map(violation => ({
+        id: violation.id,
+        impact: violation.impact,
+        nodes: violation.nodes.map(node => node.html),
+      }))).toEqual([]);
+    });
+  }
+
+  test('the consent banner is auditable while it is actually open', async ({ page }) => {
+    // Auditing it hidden would audit nothing: `hidden` removes it from the tree.
+    await page.goto('/');
+    await expect(page.locator('#consent-banner')).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .include('#consent-banner')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+
+    expect(results.violations.map(violation => violation.id)).toEqual([]);
+  });
+});
+
+test.describe('keyboard navigation', () => {
+  test('reaches the skip link first and it moves focus to the content', async ({ page }) => {
+    await page.goto('/');
+
+    await page.keyboard.press('Tab');
+    const skip = page.locator('a.skip-link');
+    await expect(skip).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    // The target must exist and be the main landmark; a skip link to nowhere is
+    // the classic version of this control that does not work.
+    await expect(page.locator('main#main')).toHaveCount(1);
+    expect(new URL(page.url()).hash).toBe('#main');
+  });
+
+  test('exposes every masthead destination to the keyboard', async ({ page }) => {
+    await page.goto('/');
+
+    const reachable: string[] = [];
+    for (let step = 0; step < 12; step += 1) {
+      await page.keyboard.press('Tab');
+      const href = await page.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
+      if (href !== null) reachable.push(href);
+    }
+
+    expect(reachable).toContain('/about/');
+    expect(reachable).toContain('/ko/');
+  });
+
+  test('keeps focus visible wherever it lands', async ({ page }) => {
+    await page.goto('/');
+
+    for (let step = 0; step < 6; step += 1) {
+      await page.keyboard.press('Tab');
+
+      const visible = await page.evaluate(() => {
+        const active = document.activeElement;
+        if (active === null || active === document.body) return true;
+
+        const style = window.getComputedStyle(active);
+        const outline = style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
+
+        return outline || style.boxShadow !== 'none' || style.textDecorationLine !== 'none';
+      });
+
+      expect(visible, `focus was invisible at tab stop ${step + 1}`).toBe(true);
+    }
+  });
+
+  test('lets a keyboard reader answer the consent question', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/');
+
+    const allow = page.getByRole('button', { name: 'Allow' });
+    await allow.focus();
+    await expect(allow).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('#consent-banner')).toBeHidden();
+    expect(await page.evaluate(
+      () => window.localStorage.getItem('restatolabs.analytics-consent'),
+    )).toBe('granted');
+
+    await context.close();
+  });
+
+  test('gives the Korean page the same keyboard entry point', async ({ page }) => {
+    await page.goto('/ko/');
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator('a.skip-link')).toBeFocused();
+    await expect(page.locator('a.skip-link')).toHaveText(/본문/u);
+  });
+});
+
+test.describe('document structure', () => {
+  for (const { path, label } of AUDITED) {
+    test(`${label} carries the landmarks a screen reader navigates by`, async ({ page }) => {
+      await page.goto(path);
+
+      await expect(page.locator('header.site-header')).toHaveCount(1);
+      await expect(page.locator('main#main')).toHaveCount(1);
+      await expect(page.locator('footer.site-footer')).toHaveCount(1);
+      await expect(page.locator('h1')).toHaveCount(1);
+    });
+  }
+
+  test('starts the heading order at h1 and never skips a level', async ({ page }) => {
+    await page.goto(routes.bilingual.en);
+
+    const levels = await page.locator('h1, h2, h3, h4, h5, h6')
+      .evaluateAll(headings => headings.map(heading => Number(heading.tagName.slice(1))));
+
+    expect(levels[0]).toBe(1);
+    for (let index = 1; index < levels.length; index += 1) {
+      expect(levels[index] - levels[index - 1], `heading ${index + 1} of ${levels.length}`)
+        .toBeLessThanOrEqual(1);
+    }
+  });
+});

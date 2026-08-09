@@ -10,6 +10,7 @@
  */
 
 import {
+  BLOG_CONTENT_EXTENSIONS,
   BLOG_LOCALES,
   BLOG_ORIGIN,
   BlogRouteError,
@@ -45,7 +46,12 @@ export interface BlogInventoryEntry {
 
 /** The fields route projection reads from a copied content document. */
 export interface BlogDocument {
-  /** The collection id: `<slug>`, `en/<slug>` or `ko/<slug>`. */
+  /**
+   * The Astro collection entry id, which keeps the file extension:
+   * `en/<slug>.mdx`, `ko/<slug>.mdx` or `<slug>.mdx`, and the same three with
+   * `.md`. Nothing in this repository produces an id any other way, so an
+   * extensionless one is a defect rather than a supported synthetic shape.
+   */
   id: string;
   data: {
     lang?: string;
@@ -291,7 +297,10 @@ function readDocuments<Doc extends BlogDocument>(
     // An unreadable id leaves nothing else to check against.
     const parsed = parseStoredBlogId(doc.id);
     if (!parsed) {
-      issues.push(`${label}: id must be "<slug>", "en/<slug>" or "ko/<slug>"`);
+      issues.push(
+        `${label}: id must be "<slug>", "en/<slug>" or "ko/<slug>" followed by one of `
+          + BLOG_CONTENT_EXTENSIONS.map(extension => `.${extension}`).join(', '),
+      );
       return;
     }
 

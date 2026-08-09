@@ -7,7 +7,12 @@
  * against {@link BLOG_ORIGIN}, which is the only origin this site serves from.
  */
 
-import { BLOG_ORIGIN, type BlogAlternate, type BlogLocale } from './blogTranslations';
+import {
+  BLOG_ORIGIN,
+  KOREAN_ROUTE_PREFIX,
+  type BlogAlternate,
+  type BlogLocale,
+} from './blogTranslations';
 
 /**
  * The publisher, spelled exactly as schema.org expects it so the same object can
@@ -26,6 +31,26 @@ export const CONTACT_EMAIL = PUBLISHER.email;
 
 /** What the site calls itself in visible chrome. */
 export const SITE_NAME = PUBLISHER.name;
+
+/**
+ * The one feed each locale is served by, and the name a reader's feed client
+ * will show for it.
+ *
+ * The title is the feed's own channel title rather than a separate label, so
+ * the autodiscovery link and the document it points at cannot disagree about
+ * what the reader just subscribed to.
+ */
+export const FEED_PAGES: Record<BlogLocale, { path: string; title: string }> = {
+  en: { path: '/rss.xml', title: PUBLISHER.name },
+  ko: { path: `/${KOREAN_ROUTE_PREFIX}/rss.xml`, title: `${PUBLISHER.name} (한국어)` },
+};
+
+/** The feed one locale's pages advertise for autodiscovery, absolute. */
+export function getFeedLink(locale: BlogLocale): { href: string; title: string } {
+  const feed = FEED_PAGES[locale];
+
+  return { href: absoluteUrl(feed.path), title: feed.title };
+}
 
 /** One static page, in both languages. */
 export interface SitePage {

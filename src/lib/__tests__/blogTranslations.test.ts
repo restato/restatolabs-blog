@@ -184,48 +184,97 @@ describe('getBlogAlternates', () => {
 });
 
 describe('parseStoredBlogId', () => {
-  it('reads the locale prefix of a paired document', () => {
-    expect(parseStoredBlogId('en/example')).toEqual({ prefix: 'en', slug: 'example' });
-    expect(parseStoredBlogId('ko/example')).toEqual({ prefix: 'ko', slug: 'example' });
+  it('drops the extension Astro keeps in a collection entry id', () => {
+    expect(parseStoredBlogId('en/example.mdx')).toEqual({ prefix: 'en', slug: 'example' });
+    expect(parseStoredBlogId('ko/example.mdx')).toEqual({ prefix: 'ko', slug: 'example' });
   });
 
   it('reads a root document as unprefixed', () => {
-    expect(parseStoredBlogId('example')).toEqual({ prefix: null, slug: 'example' });
+    expect(parseStoredBlogId('example.mdx')).toEqual({ prefix: null, slug: 'example' });
   });
 
-  it('refuses an id that is nested deeper than one locale segment', () => {
-    expect(parseStoredBlogId('en/nested/example')).toBeNull();
-    expect(parseStoredBlogId('jp/example')).toBeNull();
-    expect(parseStoredBlogId('')).toBeNull();
+  it('reads the .md Astro loads with no integration configured', () => {
+    expect(parseStoredBlogId('en/example.md')).toEqual({ prefix: 'en', slug: 'example' });
+    expect(parseStoredBlogId('example.md')).toEqual({ prefix: null, slug: 'example' });
+  });
+
+  it('refuses an id with no extension, because a collection id always carries one', () => {
+    expect(parseStoredBlogId('en/example')).toBeNull();
+    expect(parseStoredBlogId('ko/example')).toBeNull();
+    expect(parseStoredBlogId('example')).toBeNull();
+  });
+
+  it.each([
+    'en/example.markdown',
+    'en/example.mdoc',
+    'en/example.txt',
+    'en/example.astro',
+    'en/example.',
+  ])('refuses the unsupported extension %j', (id) => {
+    expect(parseStoredBlogId(id)).toBeNull();
+  });
+
+  it.each(['en/example.MDX', 'en/example.Md', 'EN/example.mdx'])(
+    'refuses the uppercase spelling %j',
+    (id) => {
+      expect(parseStoredBlogId(id)).toBeNull();
+    },
+  );
+
+  it.each([
+    'en/nested/example.mdx',
+    'jp/example.mdx',
+    'en/example.mdx?draft=1',
+    'en/example.mdx#top',
+    '.mdx',
+    'en/.mdx',
+    '',
+  ])('refuses the unreadable id %j', (id) => {
+    expect(parseStoredBlogId(id)).toBeNull();
+  });
+
+  it('drops exactly one extension, so a double extension is left for the slug rule', () => {
+    expect(parseStoredBlogId('en/example.mdx.mdx')).toEqual({
+      prefix: 'en',
+      slug: 'example.mdx',
+    });
+    expect(isBlogSlug('example.mdx')).toBe(false);
+  });
+
+  it('leaves a dot segment for the slug rule rather than repairing it', () => {
+    expect(parseStoredBlogId('en/...mdx')).toEqual({ prefix: 'en', slug: '..' });
+    expect(isBlogSlug('..')).toBe(false);
   });
 });
 
 describe('getStoredBlogLocale', () => {
   it('prefers the stored locale prefix', () => {
-    expect(getStoredBlogLocale('ko/example', { lang: 'ko' })).toBe('ko');
-    expect(getStoredBlogLocale('en/example')).toBe('en');
+    expect(getStoredBlogLocale('ko/example.mdx', { lang: 'ko' })).toBe('ko');
+    expect(getStoredBlogLocale('en/example.mdx')).toBe('en');
   });
 
   it('falls back to the declared language of a root document', () => {
-    expect(getStoredBlogLocale('example', { lang: 'ko' })).toBe('ko');
+    expect(getStoredBlogLocale('example.mdx', { lang: 'ko' })).toBe('ko');
   });
 
   it('treats an undeclared root document as English, because the root is English', () => {
-    expect(getStoredBlogLocale('example')).toBe('en');
+    expect(getStoredBlogLocale('example.mdx')).toBe('en');
   });
 
   it('reports an unreadable id rather than guessing', () => {
-    expect(getStoredBlogLocale('en/nested/example')).toBeNull();
+    expect(getStoredBlogLocale('en/nested/example.mdx')).toBeNull();
+    expect(getStoredBlogLocale('en/example')).toBeNull();
   });
 });
 
 describe('getPublicBlogSlug', () => {
-  it('drops the storage locale prefix', () => {
-    expect(getPublicBlogSlug('ko/example')).toBe('example');
-    expect(getPublicBlogSlug('example')).toBe('example');
+  it('drops the storage locale prefix and the extension', () => {
+    expect(getPublicBlogSlug('ko/example.mdx')).toBe('example');
+    expect(getPublicBlogSlug('example.mdx')).toBe('example');
   });
 
   it('leaves an unreadable id untouched', () => {
-    expect(getPublicBlogSlug('en/nested/example')).toBe('en/nested/example');
+    expect(getPublicBlogSlug('en/nested/example.mdx')).toBe('en/nested/example.mdx');
+    expect(getPublicBlogSlug('en/example')).toBe('en/example');
   });
 });

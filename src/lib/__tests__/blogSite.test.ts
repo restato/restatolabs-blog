@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { INVENTORY_ENTRIES, projectSiteRoutes, publishedRoutes } from '@/lib/blogSite';
 import { formatArticleDate, toDateAttribute } from '@/lib/format';
 import type { BlogDocument } from '@/lib/blogRoutes';
+import { APPROVED_ARTICLE_ROUTES, APPROVED_DOCUMENTS } from './approvedContent';
 
 const projection = projectSiteRoutes([]);
 
@@ -30,7 +31,7 @@ describe('site route projection', () => {
     expect(projection.ko.filter(route => !/^\/ko\/[a-z0-9-]+\/$/u.test(route.pathname))).toEqual([]);
   });
 
-  it('builds nothing while no article has been copied', () => {
+  it('builds nothing for a target whose article has not been copied', () => {
     expect(publishedRoutes(projection.en)).toEqual([]);
     expect(publishedRoutes(projection.ko)).toEqual([]);
     expect(projection.en.every(route => route.document === null)).toBe(true);
@@ -38,7 +39,7 @@ describe('site route projection', () => {
 
   it('publishes only the route the copied document belongs to', () => {
     const target = projection.en[0]!;
-    const document: BlogDocument = { id: `en/${target.slug}`, data: { draft: false } };
+    const document: BlogDocument = { id: `en/${target.slug}.mdx`, data: { draft: false } };
 
     const published = publishedRoutes(projectSiteRoutes([document]).en);
 
@@ -48,7 +49,7 @@ describe('site route projection', () => {
 
   it('never publishes a draft, even at a reviewed target', () => {
     const target = projection.en[0]!;
-    const draft: BlogDocument = { id: `en/${target.slug}`, data: { draft: true } };
+    const draft: BlogDocument = { id: `en/${target.slug}.mdx`, data: { draft: true } };
 
     expect(publishedRoutes(projectSiteRoutes([draft]).en)).toEqual([]);
   });
@@ -59,11 +60,52 @@ describe('site route projection', () => {
     // this assumption is worth failing on rather than skipping silently.
     expect(target).toBeDefined();
 
-    const document: BlogDocument = { id: `en/${target!.slug}`, data: { draft: false } };
+    const document: BlogDocument = { id: `en/${target!.slug}.mdx`, data: { draft: false } };
     const published = publishedRoutes(projectSiteRoutes([document]).en)[0]!;
 
     expect(published.pair.en).toBeDefined();
     expect(published.pair.ko).toBeUndefined();
+  });
+});
+
+/**
+ * The same projection, run against the documents this repository really holds.
+ *
+ * The suite above proves the rules on documents a test invented; these prove
+ * the rules survive contact with the ids Astro actually reports, which is the
+ * assumption the first real content build found to be wrong.
+ */
+describe('the approved content checked in today', () => {
+  it('attaches every publishable approved document to a reviewed target', () => {
+    const publishable = APPROVED_DOCUMENTS.filter(document => document.data.draft !== true);
+
+    expect(APPROVED_ARTICLE_ROUTES).toHaveLength(publishable.length);
+    expect(APPROVED_ARTICLE_ROUTES.every(route => route.document !== null)).toBe(true);
+  });
+
+  it('publishes each approved document at the route its stored id spells', () => {
+    const offenders = APPROVED_ARTICLE_ROUTES
+      .filter((route) => {
+        const expected = route.locale === 'ko' ? `/ko/${route.slug}/` : `/${route.slug}/`;
+
+        return route.pathname !== expected
+          || !route.document.id.startsWith(`${route.locale}/`)
+          || !route.document.id.startsWith(`${route.locale}/${route.slug}.`);
+      })
+      .map(route => route.document.id);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('advertises a translation only where the other locale is published too', () => {
+    const published = new Set(APPROVED_ARTICLE_ROUTES.map(route => route.pathname));
+    const offenders = APPROVED_ARTICLE_ROUTES
+      .filter(route =>
+        (route.pair.en !== undefined) !== published.has(`/${route.slug}/`)
+        || (route.pair.ko !== undefined) !== published.has(`/ko/${route.slug}/`))
+      .map(route => route.pathname);
+
+    expect(offenders).toEqual([]);
   });
 });
 

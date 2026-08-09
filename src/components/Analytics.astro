@@ -1,0 +1,101 @@
+---
+/**
+ * Google Analytics 4, mounted once in the document head and gated twice.
+ *
+ * The first gate is build-time: `getAnalyticsConfig` returns null unless this is
+ * the production surface with a well-formed measurement ID, and this component
+ * then renders *nothing at all*. An unconfigured checkout, every preview and
+ * every development build therefore contain no Google endpoint, no `gtag` call
+ * and no measurement ID anywhere in their output — not a disabled loader, not a
+ * commented one: nothing.
+ *
+ * The second gate is runtime consent. Even in a configured build the served
+ * markup contains no `<script src>` to Google and makes no collection call. The
+ * inline script below only *reads* the choice `ConsentBanner.astro` owns, and
+ * appends the tag element the first time that choice is `granted`. A visitor who
+ * has not chosen, or who declined, causes no request to Google whatsoever.
+ *
+ * The script is `is:inline` on purpose. A processed `<script>` is hoisted into a
+ * shared bundle at compile time, which would put the Google endpoint into an
+ * asset every page loads even in a build where this component renders nothing.
+ * Inline keeps the loader exactly where the conditional puts it.
+ */
+
+import {
+  GOOGLE_TAG_ORIGIN,
+  getAnalyticsConfig,
+  googleTagUrl,
+} from '@/lib/runtimeEnvironment';
+
+interface Props {
+  /**
+   * The environment to read. Defaults to the build's own. Injectable so the
+   * rendered output of a configured build can be proved without a configured
+   * checkout — there is no other way to test the branch that matters.
+   */
+  env?: Record<string, unknown>;
+  /** The canonical origin, defaulting to the site this build renders for. */
+  origin?: URL | string;
+}
+
+const { env = import.meta.env as unknown as Record<string, unknown>, origin } = Astro.props;
+
+const analytics = getAnalyticsConfig(env, origin ?? Astro.site ?? undefined);
+
+// Computed here rather than in the script so the endpoint is stated once, by
+// the module that also states it to the privacy page.
+const tagUrl = analytics === null ? null : googleTagUrl(analytics.measurementId);
+---
+
+{
+  analytics !== null && (
+    <script
+      is:inline
+      define:vars={{ measurementId: analytics.measurementId, tagUrl, tagOrigin: GOOGLE_TAG_ORIGIN }}
+    >
+      (function () {
+        var STORAGE_KEY = 'restatolabs.analytics-consent';
+        var loaded = false;
+
+        /** Reads the choice; an unreadable store is no consent. */
+        function isGranted() {
+          if (document.documentElement.dataset.analyticsConsent === 'granted') return true;
+
+          try {
+            return window.localStorage.getItem(STORAGE_KEY) === 'granted';
+          } catch (error) {
+            return false;
+          }
+        }
+
+        function load() {
+          if (loaded) return;
+          loaded = true;
+
+          window.dataLayer = window.dataLayer || [];
+
+          // A normal function, not an arrow: gtag's contract is that the pushed
+          // value is the `arguments` object itself, and an arrow has none.
+          function gtag() {
+            window.dataLayer.push(arguments);
+          }
+
+          window.gtag = gtag;
+          gtag('js', new Date());
+          gtag('config', measurementId, { anonymize_ip: true });
+
+          var tag = document.createElement('script');
+          tag.async = true;
+          tag.src = tagUrl;
+          document.head.appendChild(tag);
+        }
+
+        if (isGranted()) load();
+
+        document.addEventListener('analyticsconsentchange', function (event) {
+          if (event.detail && event.detail.analyticsConsent === 'granted') load();
+        });
+      })();
+    </script>
+  )
+}

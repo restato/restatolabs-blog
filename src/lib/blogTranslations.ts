@@ -25,8 +25,33 @@ export const KOREAN_ROUTE_PREFIX = 'ko';
  */
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
-/** `<slug>`, `en/<slug>` or `ko/<slug>` — the only ids a document may be stored under. */
-const STORED_ID_PATTERN = /^(?:(en|ko)\/)?([^/]+)$/u;
+/**
+ * The file extensions a document may be stored under.
+ *
+ * An Astro content collection entry id keeps the extension of the file it was
+ * loaded from — `en/example.mdx`, not `en/example` — so the id is a filename,
+ * not a slug. `.mdx` is what this repository writes; `.md` is the extension
+ * Astro's markdown pipeline loads with no integration configured, so a `.md`
+ * document dropped into the collection is a real entry that must route rather
+ * than silently disappear. Everything else — `.markdown`, `.mdoc`, an asset —
+ * needs configuration this project does not have, so it fails closed.
+ */
+export const BLOG_CONTENT_EXTENSIONS: readonly string[] = ['md', 'mdx'];
+
+/**
+ * `<slug>.mdx`, `en/<slug>.mdx` or `ko/<slug>.mdx` (and the same three with
+ * `.md`) — the only ids a document may be stored under.
+ *
+ * The base segment is matched before exactly one extension is removed, so a
+ * double extension leaves `example.mdx` as the slug and a dot segment leaves
+ * `..`: both are then refused by {@link blogSlugIssue} rather than repaired
+ * here. The extensions are matched lower-case only, because two spellings of
+ * one filename would be two ids for one route.
+ */
+const STORED_ID_PATTERN = new RegExp(
+  String.raw`^(?:(en|ko)/)?([^/]+)\.(?:${BLOG_CONTENT_EXTENSIONS.join('|')})$`,
+  'u',
+);
 
 export interface BlogAlternate {
   lang: BlogLocale | 'x-default';
@@ -214,8 +239,16 @@ export function getBlogAlternates(
 }
 
 /**
- * The storage prefix and slug of a document id, or null when the id is not one
- * of the three shapes this repository stores.
+ * The storage prefix and slug of a content collection entry id, or null when
+ * the id is not one of the shapes this repository stores.
+ *
+ * The id is the one Astro reports for a collection entry, so it carries the
+ * file extension. Exactly one supported extension is removed; the remainder is
+ * the slug, and it is validated by {@link blogSlugIssue} rather than trusted.
+ * An extensionless id — the shape synthetic fixtures once used — is refused,
+ * because no caller in this repository produces one: every document reaching
+ * route projection comes from `getCollection`, and accepting a shape the loader
+ * cannot emit would only let a fixture drift away from the real contract.
  */
 export function parseStoredBlogId(id: string): StoredBlogId | null {
   const match = STORED_ID_PATTERN.exec(id);

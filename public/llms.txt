@@ -1,0 +1,29 @@
+# Restato Labs
+
+> Restato Labs publishes reviewed software engineering articles in English and Korean, drawn from build pipelines, deployments and developer tooling we operate, and from primary sources we read and verify ourselves.
+
+Every article states which kind of evidence it rests on, carries a publication
+date and a maintenance status, and is read by a person before publication —
+including anything drafted with AI assistance. Corrections are made on the
+record. English articles are published at `/<slug>/` and Korean articles at
+`/ko/<slug>/`; there are no other article routes.
+
+## Start here
+
+- [English home](https://blog.restatolabs.com/): what this blog publishes, and every English article.
+- [Korean home](https://blog.restatolabs.com/ko/): the same, in Korean.
+- [About](https://blog.restatolabs.com/about/): who publishes this blog and what it covers.
+- [Editorial policy](https://blog.restatolabs.com/editorial-policy/): the standard an article passes before publication, and how corrections are handled.
+
+## Machine-readable indexes
+
+- [Sitemap](https://blog.restatolabs.com/sitemap.xml): every indexable page, generated from the rendered output.
+- [English feed](https://blog.restatolabs.com/rss.xml): RSS 2.0, English articles only.
+- [Korean feed](https://blog.restatolabs.com/ko/rss.xml): RSS 2.0, Korean articles only.
+
+## Terms and contact
+
+- [Contact](https://blog.restatolabs.com/contact/): how to reach the publisher, including corrections.
+- [Privacy](https://blog.restatolabs.com/privacy/): what this site does and does not collect.
+- [Terms](https://blog.restatolabs.com/terms/): the terms this site is published under.
+- [Disclaimer](https://blog.restatolabs.com/disclaimer/): the limits of what these articles are.
