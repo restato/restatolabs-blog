@@ -1,0 +1,51 @@
+---
+/**
+ * The masthead. It offers the blog home, the two pages a reader most often
+ * needs to judge the publisher, and the language switch — nothing else. This
+ * repository publishes no application surfaces, so it advertises none.
+ */
+
+import type { BlogLocale } from '@/lib/blogTranslations';
+import { HEADER_PAGES, HOME_PAGE, SITE_NAME, otherLocale, pagePath } from '@/lib/publisher';
+
+interface Props {
+  locale: BlogLocale;
+  pathname: string;
+  /** The same page in the other language, or null when there is none. */
+  translationPath?: string | null;
+}
+
+const { locale, pathname, translationPath = null } = Astro.props;
+
+const home = pagePath(HOME_PAGE, locale);
+const other = otherLocale(locale);
+const switchLabel = other === 'ko' ? '한국어' : 'English';
+const switchTitle = other === 'ko' ? '한국어로 보기' : 'Read in English';
+const navLabel = locale === 'ko' ? '주요 메뉴' : 'Primary';
+---
+
+<header class="site-header">
+  <div class="shell site-header__inner">
+    <a class="brand" href={home}>{SITE_NAME}</a>
+    <nav class="site-nav" aria-label={navLabel}>
+      {
+        HEADER_PAGES.map((page) => {
+          const href = pagePath(page, locale);
+
+          return (
+            <a class="nav-link" href={href} aria-current={href === pathname ? 'page' : undefined}>
+              {page.label[locale]}
+            </a>
+          );
+        })
+      }
+      {
+        translationPath && (
+          <a class="lang-switch" href={translationPath} hreflang={other} lang={other} title={switchTitle}>
+            {switchLabel}
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</header>

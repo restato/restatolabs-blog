@@ -1,0 +1,232 @@
+---
+title: "Managed Settings로 GitHub Copilot 앱과 Cloud Agent를 관리하는 방법"
+description: "Copilot 앱 접근, enterprise managed client 동작, plugin 정책, Cloud Agent의 repository 권한을 구분해 유효한 managed-settings 정책을 배포하는 방법을 설명합니다."
+date: 2026-07-28
+tags: ["GitHub Copilot", "AI Agent", "Governance", "Enterprise", "Developer Tools"]
+lang: ko
+translationKey: github-copilot-managed-settings-governance-guide
+draft: false
+editorialStatus: reviewed
+sourceCommit: 2b2e7bd75a6d9ca7d35d5aea1d03ac70f239b464
+maintenanceStatus: current
+---
+
+GitHub는 2026년 7월 27일 Copilot 앱의 접근 정책을 Copilot CLI에서 분리하고, enterprise managed settings를 Copilot 앱과 Cloud Agent까지 확대했습니다. 이제 관리자는 **누가 앱에 접근하는지**와 **허용된 사용자가 어떤 확장과 설정을 사용할 수 있는지**를 서로 다른 계층에서 관리해야 합니다.
+
+핵심은 세 가지입니다.
+
+- Copilot app policy는 클라이언트 접근 여부를 결정합니다.
+- `managed-settings.json`은 플러그인, 마켓플레이스와 모델 기본값 같은 공통 동작을 관리합니다.
+- Cloud Agent의 실제 repository 권한은 Actions, firewall, MCP와 review 설정으로 별도 제한합니다.
+
+**하나의 JSON 파일을 전체 권한 정책으로 취급하지 마세요. 접근은 client policy, 지원되는 공통 동작은 managed settings, 실제 변경 권한은 repository 실행 경계에서 관리해야 합니다.**
+
+## Copilot 앱 접근 정책부터 확인합니다
+
+새 Copilot 앱 정책의 기본값은 `Enabled everywhere`입니다. 기존에 Copilot CLI를 허용했는지와 관계없이 앱 정책을 독립적으로 검토해야 합니다.
+
+Enterprise 또는 organization 설정에서 다음 경로로 이동합니다.
+
+1. `AI Controls`를 엽니다.
+2. `Copilot Clients`로 이동합니다.
+3. `Copilot app` 정책을 선택합니다.
+4. `Enabled everywhere`, `Disabled everywhere`, `Let organizations decide` 중 하나를 선택합니다.
+
+| 선택 | 적합한 상황 |
+| --- | --- |
+| Enabled everywhere | 앱의 workspace, PR 흐름과 지원 범위를 검토한 뒤 전체 허용 |
+| Disabled everywhere | 아직 운영·감사 절차가 준비되지 않음 |
+| Let organizations decide | enterprise 최소 기준 아래 조직별 rollout을 허용 |
+
+접근 허용과 중앙 설정 강화를 같은 날 전체 적용하면 장애 원인을 구분하기 어렵습니다. 테스트 조직에서 먼저 검증한 뒤 범위를 확대하는 편이 안전합니다.
+
+## `managed-settings.json`은 동작 정책입니다
+
+Enterprise managed settings는 앱 사용 허가를 대신하지 않습니다. 지원되는 Copilot client가 사용할 plugin과 marketplace, 기본 모델 선택과 승인 관련 동작을 중앙에서 정의합니다.
+
+Server-managed 방식에서는 enterprise의 `.github-private` 저장소에 다음 파일을 둡니다.
+
+```text
+.github-private/
+└── copilot/
+    └── managed-settings.json
+```
+
+보수적인 시작 설정은 다음과 같습니다.
+
+```json
+{
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "model": "auto"
+  },
+  "strictKnownMarketplaces": []
+}
+```
+
+현재 [enterprise managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings)는 기본 모델을 최상위 `model`이 아니라 `permissions.model`에 둡니다. 이전 예시의 최상위 `"model": "auto"`는 현재 스키마와 맞지 않습니다.
+
+`strictKnownMarketplaces`가 빈 배열이면 marketplace를 모두 제한합니다. 실제 도입 전에는 검증한 marketplace만 명시적으로 추가해야 합니다. 넓게 허용한 뒤 일부만 차단하는 방식은 새 확장이 추가될 때 검토되지 않은 항목이 노출될 수 있습니다.
+
+`disableBypassPermissionsMode: "disable"`은 Copilot CLI, VS Code, Copilot 앱에서 지원되는 allow-all 동작을 막습니다. Cloud Agent를 interactive approval flow로 바꾸는 설정은 아닙니다. GitHub의 7월 27일 발표는 bypass-prompt 통제가 interactive client에만 적용된다고 명시합니다.
+
+현재 GitHub 문서는 managed MCP policy용 `allowedMcpServers`와 `deniedMcpServers`도 정의합니다. 각 entry는 remote `serverUrl`, 인자 순서까지 정확한 stdio `serverCommand`, `serverName` 중 하나로 match합니다. Allowlist를 설정하지 않으면 non-default server를 허용하지만 빈 allowlist는 차단하고, deny match는 allow보다 우선합니다. 신뢰되는 built-in first-party server는 이 list에서 예외이므로 빈 배열을 모든 MCP server가 꺼졌다는 의미로 해석하면 안 됩니다.
+
+빈 `allowedMcpServers` 배열에서 시작해 review한 URL이나 command matcher만 추가하세요. Display name보다 URL과 command identity를 우선하고, 범위에 포함된 각 client에서 대소문자, wildcard path, environment-variable expansion, argument order를 test합니다. Propagation 후 effective server list를 확인하세요. 문법적으로 유효한 policy는 각 client가 실제로 enforce했다는 근거가 아닙니다.
+
+## 설정 우선순위와 팀 예외를 문서화합니다
+
+GitHub 공식 reference의 우선순위는 다음과 같습니다.
+
+1. MDM-managed settings
+2. Server-managed settings
+3. File-based settings
+4. User-level settings
+
+상위 설정이 하위 설정보다 우선합니다. 현재 reference는 선택된 key에 한해 통제된 팀별 값을 지원하지만, 정책 소유자는 여전히 enterprise입니다. 팀별 override는 비공식 우회로가 아니라 명시적인 governance 결정으로 관리해야 합니다. 또한 reference에 없는 모든 Copilot 설정까지 중앙에서 강제할 수 있다고 가정하면 안 됩니다.
+
+권장 운영 방식은 다음과 같습니다.
+
+- Enterprise 공통 정책은 server-managed 설정에 둡니다.
+- 장치 정책과 연결된 필수 값은 MDM으로 배포합니다.
+- File-based 설정은 server-managed 방식을 쓰기 어려운 환경에 제한합니다.
+- 같은 key를 여러 배포 방식에서 중복 관리하지 않습니다.
+
+Enterprise 정책 표에는 key, 설정 출처, 대상 client, 예외 소유자와 rollback 값을 기록해야 합니다. JSON 파일만으로는 두 팀이 서로 다른 값을 받는 이유를 설명할 수 없습니다.
+
+## Client별 적용 범위를 구분합니다
+
+Copilot 앱과 Cloud Agent가 managed settings를 읽게 됐지만 모든 설정이 모든 client에서 같은 의미로 적용되지는 않습니다.
+
+| 통제 항목 | 앱·CLI·VS Code | Cloud Agent |
+| --- | --- | --- |
+| Plugin 허용·차단 | 적용 | 적용 |
+| Marketplace 제한 | 적용 | 적용 |
+| `permissions.model` 기본값 | 지원 client의 새 대화에서 Auto 적용 | 모든 task model을 선택한다고 가정하지 않음 |
+| Bypass-prompt 제한 | interactive client에서 적용 | interactive approval 경계가 아님 |
+
+Cloud Agent는 repository 안에서 Actions, network와 tool을 사용합니다. 따라서 중앙 client 설정만으로 충분하지 않습니다. 다음 통제를 유지해야 합니다.
+
+- branch protection과 required review
+- Actions workflow 실행 승인
+- network firewall과 허용 domain
+- MCP server 및 secret 범위
+- repository별 agent 설정
+- 생성 코드에 대한 security·code review
+
+이 구조는 [Agent Governance control plane](/ko/one-front-door-many-domain-agents-enterprise/)에서 설명한 것처럼 접근, 정책 결정과 실제 실행 권한을 분리하는 방식입니다.
+
+## Plugin은 source와 권한을 함께 검토합니다
+
+Plugin governance에서는 네 요소를 함께 관리해야 합니다.
+
+1. **Source**: 신뢰할 GitHub repository, Git URL, npm package 또는 directory
+2. **Version**: branch 대신 tag나 commit SHA로 고정할지
+3. **Distribution**: 필수 plugin인지 선택 plugin인지
+4. **Authority**: plugin tool이 접근하는 데이터와 write action
+
+Enterprise 설정은 `enabledPlugins`, `extraKnownMarketplaces`, `strictKnownMarketplaces`를 정의할 수 있습니다. GitHub의 [plugin standards 문서](https://docs.github.com/en/enterprise-cloud@latest/copilot/concepts/agents/about-enterprise-plugin-standards)는 중앙 marketplace와 plugin 정책을 설명합니다.
+
+중앙 설정에서 plugin을 허용해도 사용자가 private source에 접근할 수 없다면 설치는 실패합니다. 반대로 source 접근 권한만 있고 marketplace 제한이 느슨하면 검토되지 않은 plugin을 추가할 수 있습니다.
+
+Plugin 활성화는 업무 권한 승인과도 다릅니다. Tool credential, repository permission과 사람이 확인해야 하는 작업은 별도 계층에서 제한해야 합니다.
+
+## 정책 변경은 Pull Request로 관리합니다
+
+`managed-settings.json`을 Git에 두면 정책 변경을 코드처럼 검토할 수 있습니다.
+
+```text
+.github-private/CODEOWNERS
+copilot/managed-settings.json @security-team @developer-platform
+```
+
+정책 변경 PR에는 다음 내용을 남깁니다.
+
+- 변경 이유와 대상 client
+- 새로 허용하거나 제한하는 plugin·marketplace
+- 영향받는 조직과 rollout 범위
+- 검증 방법
+- 이전 설정으로 되돌리는 방법
+
+간단한 CI 검사로 조직의 필수 설정이 빠지는 것도 막을 수 있습니다.
+
+```js
+import { readFile } from 'node:fs/promises';
+
+const settings = JSON.parse(
+  await readFile('copilot/managed-settings.json', 'utf8'),
+);
+
+if (settings.permissions?.disableBypassPermissionsMode !== 'disable') {
+  throw new Error('Required bypass-mode policy is missing');
+}
+
+if (settings.permissions?.model !== 'auto') {
+  throw new Error('Required default model policy is missing');
+}
+
+if (!Array.isArray(settings.strictKnownMarketplaces)) {
+  throw new Error('Marketplace policy must be explicit');
+}
+```
+
+이 검사는 전체 GitHub schema를 대신하지 않습니다. 조직에서 반드시 유지해야 하는 값이 실수로 삭제되는 것을 막는 최소 검증입니다.
+
+## 적용 결과를 확인합니다
+
+GitHub의 [설정 가이드](https://docs.github.com/en/enterprise-cloud@latest/copilot/how-tos/administer-copilot/manage-for-enterprise/manage-agents/configure-enterprise-managed-settings)에 따르면 server-managed 설정은 일반적으로 약 한 시간 안에 반영되며 client 재시작이나 재로그인 후 즉시 적용할 수 있습니다. Cloud Agent는 다음 task assignment부터 변경된 설정을 관찰합니다.
+
+정책을 커밋한 뒤 다음을 검증합니다.
+
+1. 허용한 plugin이 지원되고 권한이 있는 client에 표시됩니다.
+2. 제한한 marketplace를 사용할 수 없습니다.
+3. 앱, CLI와 VS Code에서 필수 승인 정책이 유지됩니다.
+4. 새로 배정한 Cloud Agent task에 금지된 plugin이나 marketplace가 노출되지 않습니다.
+5. 검증한 client version, 정책 commit, account scope와 UTC 시각을 기록합니다.
+
+이미 실행 중인 Cloud Agent task를 다음 task부터 적용되는 정책 변경의 증거로 재사용하지 마세요. 한 interactive client의 결과를 다른 모든 client의 적용 증거로 취급해서도 안 됩니다.
+
+오래된 client는 새 정책을 지원하지 않을 수 있습니다. 설정 파일뿐 아니라 client version inventory와 update 정책도 함께 관리해야 합니다.
+
+## 권장 rollout 순서
+
+1. Copilot 앱 접근 정책의 현재 값을 확인합니다.
+2. `.github-private/copilot/managed-settings.json`을 version control에 둡니다.
+3. marketplace 제한과 공통 기본값을 적용합니다.
+4. 테스트 조직과 최신 client에서 결과를 검증합니다.
+5. Plugin source 접근 권한과 tool credential을 점검합니다.
+6. Copilot 앱 허용 범위를 단계적으로 확대합니다.
+7. Cloud Agent의 repository 통제를 별도로 검토합니다.
+8. 설치 실패와 작업 실패를 관측합니다.
+9. 이전 설정으로 되돌리는 절차를 시험합니다.
+
+앱 접근, marketplace 제한, 필수 plugin, repository 권한을 한 번에 바꾸면 실패 원인을 구분하기 어렵습니다. 각 계층이 독립적인 증거를 남기도록 단계적으로 변경하세요.
+
+## 운영 체크리스트
+
+- [ ] Copilot 앱 정책의 기본값을 확인했습니다.
+- [ ] 앱 접근과 client 동작 설정을 분리했습니다.
+- [ ] `managed-settings.json`을 Pull Request로 관리합니다.
+- [ ] MDM, server, file과 user 설정의 우선순위를 문서화했습니다.
+- [ ] Marketplace는 명시적 허용 방식으로 제한합니다.
+- [ ] Plugin source와 tool credential을 함께 검토합니다.
+- [ ] Cloud Agent의 repository 권한을 별도로 관리합니다.
+- [ ] 지원 client version과 실제 적용 결과를 확인합니다.
+- [ ] 모든 정책 PR에 rollback 값과 검증 계획이 있습니다.
+
+## 권고
+
+먼저 Copilot 앱 접근 정책을 기록하세요. 유효한 최소 `managed-settings.json`을 Pull Request로 관리하고 marketplace를 제한한 뒤, 지원 client마다 적용 결과를 따로 확인합니다. 그다음 새 Cloud Agent task를 배정해 Actions, network, MCP, secret, review 통제가 repository 권한을 실제로 제한하는지 검증합니다.
+
+Copilot client가 늘어날수록 설정 파일 하나보다 중요한 것은 **정책 경계를 분명히 하는 것**입니다. 접근은 Copilot app policy에서, 공통 client 동작은 enterprise managed settings에서, 실제 repository 권한은 agent와 Actions 설정에서 관리하세요.
+
+## 주요 출처
+
+- [Manage GitHub Copilot app access with a dedicated policy](https://github.blog/changelog/2026-07-27-manage-github-copilot-app-access-with-a-dedicated-policy/)
+- [Enterprise managed settings in the GitHub Copilot app and Copilot cloud agent](https://github.blog/changelog/2026-07-27-enterprise-managed-settings-now-apply-to-the-github-copilot-app/)
+- [Enterprise managed settings reference](https://docs.github.com/en/copilot/reference/enterprise-administrators/enterprise-managed-settings)
+- [Configuring enterprise-managed settings](https://docs.github.com/en/enterprise-cloud@latest/copilot/how-tos/administer-copilot/manage-for-enterprise/manage-agents/configure-enterprise-managed-settings)
+- [GitHub Copilot CLI managed MCP server allow/deny list](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#managed-mcp-server-allowdeny-list)
+- [About enterprise-managed plugin standards](https://docs.github.com/en/enterprise-cloud@latest/copilot/concepts/agents/about-enterprise-plugin-standards)
+
+함께 읽기: [Agent Governance control plane](/ko/one-front-door-many-domain-agents-enterprise/) · [GitHub Copilot 코드 리뷰 운영 가이드](/ko/github-copilot-code-review-customization-guide/) · [GitHub Issues 에이전트 자동화 운영 가이드](/ko/github-issues-agent-automation-controls-guide/)

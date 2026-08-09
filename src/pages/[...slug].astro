@@ -1,0 +1,66 @@
+---
+/**
+ * English articles at `/<slug>/`.
+ *
+ * A path is generated only for a route the reviewed inventory plans *and* that
+ * has a non-draft document attached, so a planned-but-uncopied target builds
+ * nothing rather than a thin placeholder. Alternates come from the published
+ * pair, never the planned one: advertising a translation that will not be built
+ * is a dead `hreflang`.
+ */
+
+import { getCollection, render } from 'astro:content';
+import MainLayout from '@/layouts/MainLayout.astro';
+import BlogArticle from '@/components/BlogArticle.astro';
+import { projectSiteRoutes, publishedRoutes } from '@/lib/blogSite';
+import { getBlogAlternates } from '@/lib/blogTranslations';
+import { buildBlogPostingJsonLd, buildOrganizationJsonLd } from '@/lib/publisher';
+
+export async function getStaticPaths() {
+  const documents = await getCollection('blog');
+
+  return publishedRoutes(projectSiteRoutes(documents).en).map(route => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+const locale = 'en' as const;
+
+const { route } = Astro.props;
+const { data } = route.document;
+const { Content } = await render(route.document);
+---
+
+<MainLayout
+  title={data.title}
+  description={data.description}
+  locale={locale}
+  pathname={route.pathname}
+  alternates={getBlogAlternates(route.pair)}
+  translationPath={route.pair.ko?.pathname ?? null}
+  ogType="article"
+  jsonLd={[
+    buildOrganizationJsonLd(),
+    buildBlogPostingJsonLd({
+      locale,
+      pathname: route.pathname,
+      title: data.title,
+      description: data.description,
+      datePublished: data.date,
+      dateModified: data.date,
+      tags: data.tags,
+    }),
+  ]}
+>
+  <BlogArticle
+    title={data.title}
+    description={data.description}
+    date={data.date}
+    locale={locale}
+    tags={data.tags}
+    maintenanceStatus={data.maintenanceStatus}
+  >
+    <Content />
+  </BlogArticle>
+</MainLayout>

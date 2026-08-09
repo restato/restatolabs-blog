@@ -1,0 +1,127 @@
+---
+/**
+ * One article.
+ *
+ * The visible byline states the same publisher, date and maintenance status the
+ * `BlogPosting` structured data carries, and the article closes by naming how a
+ * correction is requested. Tags are plain chips: this release generates no tag
+ * archive, so linking them would advertise routes that do not exist.
+ *
+ * This is also the *only* advertising mount point on the site. Ads belong on
+ * articles and nowhere else: not on the two homes, not on a trust page a reader
+ * opens to find out what this site does with their data, and not in the feeds.
+ * Confining the mount to this template makes that structural rather than a rule
+ * somebody has to remember — and it bounds the page to at most one in-body and
+ * one after-body unit, because those are the only two `AdSlot`s written here.
+ *
+ * The AdSense loader is emitted here too, once, rather than by `AdSlot.astro`.
+ * Two units on one article would otherwise request the same script twice.
+ * Everything below renders nothing at all unless advertising is configured,
+ * which it is not: see `src/lib/adConfig.ts`.
+ */
+
+import AdSlot from '@/components/AdSlot.astro';
+import { adsenseLoaderUrl, getArticleAdSlots } from '@/lib/adConfig';
+import type { BlogLocale } from '@/lib/blogTranslations';
+import { formatArticleDate, toDateAttribute } from '@/lib/format';
+import { CONTACT_EMAIL, SITE_NAME, pagePath, trustPage } from '@/lib/publisher';
+
+interface Props {
+  title: string;
+  description: string;
+  date: Date;
+  locale: BlogLocale;
+  tags?: readonly string[];
+  maintenanceStatus: 'current' | 'historical';
+  /** Injectable for tests; defaults to the build's own environment. */
+  env?: Record<string, unknown>;
+  origin?: URL | string;
+}
+
+const {
+  title,
+  description,
+  date,
+  locale,
+  tags = [],
+  maintenanceStatus,
+  env = import.meta.env as unknown as Record<string, unknown>,
+  origin,
+} = Astro.props;
+
+const adOrigin = origin ?? Astro.site ?? undefined;
+
+/** Empty by default, so no loader and no unit is emitted. */
+const adSlots = getArticleAdSlots(env, adOrigin);
+const adClient = adSlots[0]?.client ?? null;
+
+const isKorean = locale === 'ko';
+const policyPath = pagePath(trustPage('editorial-policy'), locale);
+const copy = isKorean
+  ? {
+      publishedBy: '발행',
+      published: '발행일',
+      topics: '주제',
+      maintenance: { current: '유지 관리 중', historical: '보존 기록' },
+      note:
+        '이 글은 발행 전에 사람이 검토했습니다. 사실과 다른 내용을 발견하셨다면 아래 주소로 알려 주세요. 확인 후 본문을 고치고 수정 사실을 남깁니다.',
+      policy: '편집 원칙',
+    }
+  : {
+      publishedBy: 'Published by',
+      published: 'Published',
+      topics: 'Topics',
+      maintenance: { current: 'Maintained', historical: 'Historical record' },
+      note:
+        'A person reviewed this article before it was published. If you find something wrong, write to us and we will correct the text and record that it was corrected.',
+      policy: 'Editorial policy',
+    };
+---
+
+<div class="shell shell--reading">
+  <article>
+    <header class="page-header">
+      <p class="eyebrow">{copy.maintenance[maintenanceStatus]}</p>
+      <h1 class="page-title">{title}</h1>
+      <p class="lede">{description}</p>
+      <p class="article-meta">
+        <span>{copy.publishedBy} {SITE_NAME}</span>
+        <span>
+          {copy.published}
+          <time datetime={toDateAttribute(date)}>{formatArticleDate(date, locale)}</time>
+        </span>
+      </p>
+      {
+        tags.length > 0 && (
+          <ul class="chip-list" aria-label={copy.topics}>
+            {tags.map(tag => <li class="chip">{tag}</li>)}
+          </ul>
+        )
+      }
+    </header>
+
+    <div class="prose page-body">
+      <slot />
+    </div>
+
+    <AdSlot placement="in-body" locale={locale} env={env} origin={adOrigin} />
+
+    <footer class="notice page-body">
+      <p>{copy.note}</p>
+      <p>
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> ·
+        <a href={policyPath}>{copy.policy}</a>
+      </p>
+    </footer>
+
+    <AdSlot placement="after-body" locale={locale} env={env} origin={adOrigin} />
+  </article>
+
+  {
+    /* Once per page, never once per unit. `is:inline` so an unconfigured build
+       keeps the endpoint out of the shared script bundle entirely. */
+    adClient !== null && (
+      <script is:inline async data-ad-loader src={adsenseLoaderUrl(adClient)} crossorigin="anonymous" />
+    )
+  }
+</div>

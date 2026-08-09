@@ -1,0 +1,100 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+import { isAdvertisingEnabled } from '@/lib/adConfig';
+
+const locale = 'en' as const;
+const page = trustPage('disclaimer');
+
+// Stated from the build, so the sentence cannot outlive the fact.
+const advertisingConfigured = isAdvertisingEnabled(import.meta.env, Astro.site ?? undefined);
+const description =
+  'What technical articles on this site can and cannot tell you, how AI assistance is used, and '
+  + 'what external links mean.';
+---
+
+<MainLayout
+  title="Disclaimer"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Disclaimer" eyebrow="Disclaimer" lede={description}>
+    <section class="prose">
+      <h2 class="section-title">Technical content</h2>
+      <p>
+        An article reports either what we observed in the environment and versions it names, or
+        what current primary sources said when we checked them. Both go stale: software changes
+        underneath written instructions, and documentation is revised. A command that worked, or
+        was documented, at the time of writing may behave differently on your machine, your runtime
+        version or your provider.
+      </p>
+      <p>
+        Test anything you take from here in an environment you can safely break before you apply it
+        to production. Commands that delete data, change infrastructure or rotate credentials
+        deserve particular care.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">AI assistance</h2>
+      <p>
+        We use AI assistance for parts of our work: drafting, translating between English and
+        Korean, and scaffolding code. No article is published on the strength of a model's output
+        alone. A person checks the claims, runs or reads the code, and confirms the sources before
+        publication. Where an error survives that review, it is ours, and we will correct it.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">No warranty and no professional advice</h2>
+      <p>
+        Content is provided without warranty of any kind, express or implied. It is not legal,
+        financial, security or compliance advice, and it is not a guarantee that a described
+        approach is appropriate for your systems, your data or your obligations. Decisions about
+        your environment remain yours.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">External links and third parties</h2>
+      <p>
+        An external link points at evidence — documentation, a repository, a changelog — and is not
+        an endorsement. We do not control linked sites and are not responsible for their content or
+        availability. Naming a product or a vendor implies no affiliation with, sponsorship by, or
+        endorsement from that vendor.
+      </p>
+      <p>
+        This site carries no sponsored content and no paid links.
+        {
+          advertisingConfigured
+            ? ' Advertising is served on article pages through Google AdSense; it is labelled, and it never influences what we publish.'
+            : ' No advertising is served on it at present.'
+        }
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Maintenance status</h2>
+      <p>
+        Each article shows whether it is maintained or kept as a historical record. A historical
+        record is left online because it documents what was true at the time; it is not kept
+        current. If something is out of date and matters to you, tell
+        {SITE_NAME} at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and see the
+        <a href={pagePath(trustPage('editorial-policy'), locale)}>editorial policy</a> for how
+        corrections are handled.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

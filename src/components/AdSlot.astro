@@ -1,0 +1,62 @@
+---
+/**
+ * One advertising unit, or nothing.
+ *
+ * Nothing is the default and the current reality: this repository has no live
+ * AdSense account, no publisher ID and no slot IDs, so `getAdSlotConfig`
+ * returns null and this component renders no markup, no `<ins>` and no script.
+ *
+ * When it *is* configured, the unit is wrapped in an `aside` with a visible,
+ * localised label, because an ad that reads as part of the article is the thing
+ * the editorial policy promises not to publish. The loader itself is not here:
+ * `BlogArticle.astro` emits it once per page, so two units on one article cannot
+ * request the AdSense script twice.
+ *
+ * This component reads no consent state, by design. The site's consent control
+ * governs analytics only; advertising consent is Google's supported CMP flow,
+ * which this release does not implement and which is a precondition of ever
+ * setting `PUBLIC_ADSENSE_ENABLED=true` for real traffic.
+ */
+
+import { getAdSlotConfig, type AdPlacement } from '@/lib/adConfig';
+import type { BlogLocale } from '@/lib/blogTranslations';
+
+interface Props {
+  placement: AdPlacement;
+  locale: BlogLocale;
+  /** Injectable for tests; defaults to the build's own environment. */
+  env?: Record<string, unknown>;
+  origin?: URL | string;
+}
+
+const {
+  placement,
+  locale,
+  env = import.meta.env as unknown as Record<string, unknown>,
+  origin,
+} = Astro.props;
+
+const slot = getAdSlotConfig(env, placement, origin ?? Astro.site ?? undefined);
+
+/** Named in the reader's language, so the boundary is legible without CSS. */
+const label = locale === 'ko' ? '광고' : 'Advertisement';
+---
+
+{
+  slot !== null && (
+    <aside class="ad-slot" data-ad-placement={slot.placement} aria-label={label}>
+      <p class="ad-slot__label">{label}</p>
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client={slot.client}
+        data-ad-slot={slot.slot}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+      <script is:inline>
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </aside>
+  )
+}

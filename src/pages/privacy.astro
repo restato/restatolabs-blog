@@ -1,0 +1,205 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import PageShell from '@/components/ui/PageShell.astro';
+import {
+  CONTACT_EMAIL,
+  SITE_NAME,
+  buildOrganizationJsonLd,
+  getStaticPageAlternates,
+  pagePath,
+  trustPage,
+} from '@/lib/publisher';
+import { GOOGLE_TAG_ORIGIN, isAnalyticsConfigured } from '@/lib/runtimeEnvironment';
+import { ADSENSE_LOADER_ORIGIN, isAdvertisingEnabled } from '@/lib/adConfig';
+
+const locale = 'en' as const;
+const page = trustPage('privacy');
+
+// The disclosure describes this build, not an intention. Both are false today,
+// which is why the page says nothing runs and nothing is served.
+const analyticsConfigured = isAnalyticsConfigured(import.meta.env, Astro.site ?? undefined);
+const advertisingConfigured = isAdvertisingEnabled(import.meta.env, Astro.site ?? undefined);
+const description =
+  'What this site stores, what it does not, how analytics consent works, and how long anything '
+  + 'is kept.';
+---
+
+<MainLayout
+  title="Privacy policy"
+  description={description}
+  locale={locale}
+  pathname={pagePath(page, locale)}
+  alternates={getStaticPageAlternates(page)}
+  translationPath={page.ko}
+  jsonLd={[buildOrganizationJsonLd()]}
+>
+  <PageShell title="Privacy policy" eyebrow="Privacy" lede={description}>
+    <section class="prose">
+      <p><strong>Last reviewed:</strong> 9 August 2026.</p>
+      <p>
+        This policy covers this blog only. {SITE_NAME} is the publisher and the point of contact:
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">What this site does not do</h2>
+      <p>
+        This is a set of static pages. There are no accounts, no sign-in, no newsletter, no comment
+        system and no contact form, so the site itself asks you for nothing and stores nothing you
+        type.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Hosting</h2>
+      <p>
+        Delivering a page over the web necessarily means the host receives technical request data:
+        your IP address, the page requested, the time, and your browser's user-agent string. That
+        is how any web request works, not something this site adds.
+      </p>
+      <p>
+        What the host does with that data is governed by its own terms, not by this page. The
+        production deployment is not final, so we do not name the provider or describe its
+        practices here — we would only be guessing. This page will be updated before the site is
+        served from its production host, and it will name the provider and link to the terms that
+        apply. For our part, we do not read that data, build a profile from it, or combine it with
+        anything else.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Analytics and consent</h2>
+      {
+        analyticsConfigured ? (
+          <Fragment>
+            <p>
+              This site uses Google Analytics 4, provided by Google. It loads only after you allow
+              it through the consent control on the page. Until you do, no request is made to
+              Google and nothing about your visit is sent anywhere.
+            </p>
+            <p>
+              When you allow it, your browser downloads the Google tag from
+              <code>{GOOGLE_TAG_ORIGIN}</code> and sends page-view data — the page address, the
+              referring page, and general device and approximate location information derived from
+              your IP address — to Google, which processes it as a data processor under its own
+              terms. We ask Google to truncate the IP address. We use the result only to see which
+              articles are read; we do not build a profile or combine it with anything else.
+              Declining means none of this happens.
+            </p>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <p>
+              No analytics or measurement runs on this site today. When measurement is introduced,
+              it will not load unless you have allowed it through the consent control on the page,
+              and this page will be updated to name the provider before it runs.
+            </p>
+            <p>
+              Accepting today starts nothing, because there is no measurement code to start. It
+              records a preference for that future, and nothing else happens when you choose.
+            </p>
+          </Fragment>
+        )
+      }
+      <p>
+        Your choice is stored in your browser's local storage under the key
+        <code>restatolabs.analytics-consent</code>. It is a single value — accepted or declined —
+        and it never leaves your browser. Declining is a normal outcome, not a degraded one: the
+        site is complete without it.
+      </p>
+      <p>
+        That control covers analytics only. It does not grant consent for advertising. If
+        advertising is ever introduced, consent for it will be handled separately through the
+        advertising network's supported consent flow, and this page will describe it first.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Advertising</h2>
+      {
+        advertisingConfigured ? (
+          <p>
+            This site serves advertising through Google AdSense on article pages only. The AdSense
+            script is loaded from <code>{ADSENSE_LOADER_ORIGIN}</code>, and Google may use
+            cookies and similar identifiers to select and measure ads. Advertising consent is
+            handled through Google's own supported consent flow, separately from the analytics
+            control above. Ads are labelled and kept clearly separate from articles.
+          </p>
+        ) : (
+          <p>
+            No advertising is served on this site today, and no advertising script is loaded. We
+            intend to apply to a third-party advertising network in future. We do not claim to have
+            been accepted by one. If advertising is ever enabled, this page will be updated first to
+            name the network and describe the choices available to you, and ads will be clearly
+            separated from articles.
+          </p>
+        )
+      }
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">External links</h2>
+      <p>
+        Articles link to documentation, source code and other sites as evidence. Once you follow
+        such a link, the site you arrive at applies its own privacy policy, which we do not control.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Retention</h2>
+      <p>
+        We would rather describe this accurately than completely. What we can state today:
+      </p>
+      <ul>
+        <li>
+          <strong>Your consent choice.</strong> It stays in your browser until you clear this
+          site's storage. Nothing about it is sent to us, so there is nothing on our side to keep.
+        </li>
+        <li>
+          <strong>Email you send us.</strong> It arrives in an ordinary mailbox and stays there.
+          We have not set a retention schedule for correspondence, and we would rather say so than
+          publish a period we do not keep to.
+        </li>
+        <li>
+          <strong>Hosting request data.</strong> Held by the hosting provider under its own terms,
+          which we do not set and will not paraphrase here.
+        </li>
+      </ul>
+      <p>
+        This page will be updated before any of that changes — before the site collects anything it
+        does not collect today, and before it is served from its production host.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Your choices and questions</h2>
+      <p>
+        You can clear this site's browser storage at any time to reset your consent choice; the
+        control then reappears on your next visit.
+      </p>
+      <p>
+        Questions about what this site does with data are welcome at
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, including questions about a
+        message you have already sent us. We will answer with what we actually know rather than
+        with a policy we have not put into practice.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Children</h2>
+      <p>
+        This blog is written for software practitioners. It is not directed at children, and we do
+        not knowingly collect information from them.
+      </p>
+    </section>
+
+    <section class="prose">
+      <h2 class="section-title">Changes</h2>
+      <p>
+        If what the site does changes, this page changes before the change takes effect, and the
+        review date above is updated.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>
