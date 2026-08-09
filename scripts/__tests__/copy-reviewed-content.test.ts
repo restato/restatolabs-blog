@@ -1078,6 +1078,11 @@ describe('reviewed copy transaction', () => {
    * stage is made to fail on demand and the tree is checked afterwards. A
    * partial migration is worse than none: the next run cannot tell the
    * half-written documents from reviewed ones.
+   *
+   * The failing target is genuinely created and partially written before the
+   * failure, which is what a real `ENOSPC` does. A rollback that only removed
+   * the files whose writes *returned* would leave exactly that partial document
+   * behind.
    */
   it('removes every file and directory it created when a later write fails', () => {
     const root = temporaryDirectory('restato-copy-rollback-');
@@ -1090,16 +1095,23 @@ describe('reviewed copy transaction', () => {
       planned('src/content/blog/ko/two.mdx', 'two\n'),
     ];
 
+    const failingTarget = join(root, 'src/content/blog/ko/two.mdx');
     let written = 0;
+    /** What was on disk at the moment the write failed. */
+    let partialOnDisk: string | null = null;
+
     const failing = {
       ...nodeFileSystem,
-      writeFile: (path: string, contents: Buffer) => {
+      writeAll: (handle: number, contents: Buffer) => {
         written += 1;
-        if (written === 3) {
-          throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+        if (written < 3) {
+          nodeFileSystem.writeAll(handle, contents);
+          return;
         }
 
-        nodeFileSystem.writeFile(path, contents);
+        nodeFileSystem.writeAll(handle, Buffer.from('partial\n', 'utf8'));
+        partialOnDisk = readFileSync(failingTarget, 'utf8');
+        throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
       },
     };
 
@@ -1110,19 +1122,103 @@ describe('reviewed copy transaction', () => {
       thrown = error;
     }
 
+    // The failing target really existed, with partial bytes in it.
+    expect(partialOnDisk).toBe('partial\n');
+
     expect(thrown).toBeInstanceOf(CopyTransactionError);
     const failure = thrown as CopyTransactionError;
     expect(failure.removed).toBe(true);
+    expect(failure.createdFiles).toEqual([
+      'public/images/blog/first.svg',
+      'src/content/blog/en/one.mdx',
+      'src/content/blog/ko/two.mdx',
+    ]);
     expect(failure.message).toContain('src/content/blog/ko/two.mdx');
     expect(failure.message).toContain('ENOSPC');
     expect(failure.message).not.toContain(root);
     expect(failure.message).not.toContain('no space left on device');
 
-    // Only the pre-existing asset survives: both written files, and every
-    // directory this run created for them, are gone.
+    // Only the pre-existing asset survives: all three planned files — the
+    // partial one included — and every directory this run created are gone.
     expect(listFiles(root)).toEqual(['public/images/blog/kept.svg']);
+    expect(existsSync(failingTarget)).toBe(false);
     expect(existsSync(join(root, 'src'))).toBe(false);
     expect(existsSync(join(root, 'public/images/blog'))).toBe(true);
+  });
+
+  it('removes an owned target whose close fails after the bytes were written', () => {
+    const root = temporaryDirectory('restato-copy-rollback-close-');
+
+    const failing = {
+      ...nodeFileSystem,
+      close: (handle: number) => {
+        nodeFileSystem.close(handle);
+        throw Object.assign(new Error('input/output error'), { code: 'EIO' });
+      },
+    };
+
+    let thrown: unknown;
+    try {
+      commitPlannedFiles({
+        root,
+        files: [planned('src/content/blog/en/one.mdx', 'one\n')],
+        fileSystem: failing,
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(CopyTransactionError);
+    expect((thrown as CopyTransactionError).message).toContain('EIO');
+    expect(listFiles(root)).toEqual([]);
+    expect(existsSync(join(root, 'src'))).toBe(false);
+  });
+
+  /**
+   * Preflight proved the destination was free, but nothing holds it free until
+   * the file is opened. Exclusive creation is what closes that window: the file
+   * that appeared belongs to whoever wrote it, so it is neither overwritten nor
+   * removed by the rollback.
+   */
+  it('never overwrites or removes a destination that appeared after planning', () => {
+    const root = temporaryDirectory('restato-copy-race-');
+    const raced = join(root, 'src/content/blog/ko/two.mdx');
+    const foreign = 'written by someone else after planning\n';
+
+    const racing = {
+      ...nodeFileSystem,
+      openExclusive: (path: string) => {
+        if (path === raced) writeFileSync(path, foreign, 'utf8');
+
+        return nodeFileSystem.openExclusive(path);
+      },
+    };
+
+    let thrown: unknown;
+    try {
+      commitPlannedFiles({
+        root,
+        files: [
+          planned('src/content/blog/en/one.mdx', 'one\n'),
+          planned('src/content/blog/ko/two.mdx', 'two\n'),
+        ],
+        fileSystem: racing,
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(CopyTransactionError);
+    const failure = thrown as CopyTransactionError;
+    expect(failure.message).toContain('EEXIST');
+    expect(failure.message).toContain('src/content/blog/ko/two.mdx');
+    // The raced file was never owned, so it is not in the rollback list.
+    expect(failure.createdFiles).toEqual(['src/content/blog/en/one.mdx']);
+
+    // It survives byte for byte, and the directory holding it survives with it.
+    expect(readFileSync(raced, 'utf8')).toBe(foreign);
+    expect(listFiles(root)).toEqual(['src/content/blog/ko/two.mdx']);
+    expect(existsSync(join(root, 'src/content/blog/en'))).toBe(false);
   });
 
   it('keeps a directory it did not create, even when it is left empty', () => {
@@ -1131,7 +1227,7 @@ describe('reviewed copy transaction', () => {
 
     const failing = {
       ...nodeFileSystem,
-      writeFile: () => {
+      writeAll: () => {
         throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
       },
     };
@@ -1145,6 +1241,39 @@ describe('reviewed copy transaction', () => {
 
     expect(existsSync(join(root, 'src/content/blog/en'))).toBe(true);
     expect(listFiles(root)).toEqual([]);
+  });
+
+  it('closes the descriptor even when the write fails', () => {
+    const root = temporaryDirectory('restato-copy-rollback-fd-');
+    const closed: number[] = [];
+    const opened: number[] = [];
+
+    const failing = {
+      ...nodeFileSystem,
+      openExclusive: (path: string) => {
+        const handle = nodeFileSystem.openExclusive(path);
+        opened.push(handle);
+
+        return handle;
+      },
+      writeAll: () => {
+        throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+      },
+      close: (handle: number) => {
+        closed.push(handle);
+        nodeFileSystem.close(handle);
+      },
+    };
+
+    expect(() =>
+      commitPlannedFiles({
+        root,
+        files: [planned('src/content/blog/en/one.mdx', 'one\n')],
+        fileSystem: failing,
+      })).toThrow(/EACCES/u);
+
+    expect(opened).toHaveLength(1);
+    expect(closed).toEqual(opened);
   });
 
   it('writes every planned file and skips the unchanged ones', () => {
