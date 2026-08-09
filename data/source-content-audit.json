@@ -1,9 +1,9 @@
 {
   "generator": "scripts/audit-source-content.mjs",
-  "sourceCommit": "cf7b15799ac810c4f592200b7ce2a3b035e0139b",
+  "sourceCommit": "2b2e7bd75a6d9ca7d35d5aea1d03ac70f239b464",
   "contentRoot": "src/content/blog",
   "oldOrigin": "https://restato.github.io",
-  "rowCount": 141,
+  "rowCount": 143,
   "rows": [
     {
       "sourcePath": "src/content/blog/adding-share-buttons-to-game-pages.mdx",
@@ -1358,6 +1358,28 @@
       ]
     },
     {
+      "sourcePath": "src/content/blog/en/one-front-door-many-domain-agents-enterprise.mdx",
+      "oldUrl": "https://restato.github.io/blog/one-front-door-many-domain-agents-enterprise/",
+      "language": "en",
+      "translationKey": "one-front-door-many-domain-agents-enterprise",
+      "title": "One Front Door, Many Domain Agents: The Enterprise Agent Operating Model",
+      "description": "Decide what stays in one company assistant, what domain experts should publish as skills and tools, and when a capability deserves a separate governed agent.",
+      "wordCount": 2849,
+      "titleTokens": [
+        "agent",
+        "agents",
+        "domain",
+        "door",
+        "enterprise",
+        "front",
+        "many",
+        "model",
+        "one",
+        "operating",
+        "the"
+      ]
+    },
+    {
       "sourcePath": "src/content/blog/en/openai-api-spend-limits-guide.mdx",
       "oldUrl": "https://restato.github.io/blog/openai-api-spend-limits-guide/",
       "language": "en",
@@ -2191,6 +2213,25 @@
         "stateless",
         "마이그레이션",
         "요청과"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/one-front-door-many-domain-agents-enterprise.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/one-front-door-many-domain-agents-enterprise/",
+      "language": "ko",
+      "translationKey": "one-front-door-many-domain-agents-enterprise",
+      "title": "하나의 입구, 여러 도메인 에이전트: 기업 에이전트 운영 모델",
+      "description": "회사 공용 에이전트에 남길 것, 도메인 전문가가 스킬과 도구로 만들 것, 별도 에이전트로 분리할 기준을 제안합니다.",
+      "wordCount": 2443,
+      "titleTokens": [
+        "기업",
+        "도메인",
+        "모델",
+        "에이전트",
+        "여러",
+        "운영",
+        "입구",
+        "하나의"
       ]
     },
     {
