@@ -1,0 +1,2790 @@
+{
+  "generator": "scripts/audit-source-content.mjs",
+  "sourceCommit": "cf7b15799ac810c4f592200b7ce2a3b035e0139b",
+  "contentRoot": "src/content/blog",
+  "oldOrigin": "https://restato.github.io",
+  "rowCount": 141,
+  "rows": [
+    {
+      "sourcePath": "src/content/blog/adding-share-buttons-to-game-pages.mdx",
+      "oldUrl": "https://restato.github.io/blog/adding-share-buttons-to-game-pages/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Adding Share Buttons to 20 Game Pages with One File",
+      "description": "Used Astro's dynamic routing to add multilingual share buttons to all game pages by editing just one file.",
+      "wordCount": 272,
+      "titleTokens": [
+        "20",
+        "adding",
+        "buttons",
+        "file",
+        "game",
+        "one",
+        "pages",
+        "share",
+        "to",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/agent-governance-control-plane.mdx",
+      "oldUrl": "https://restato.github.io/blog/agent-governance-control-plane/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Agent Governance: Build a Control Plane for AI Agents",
+      "description": "A practical architecture for governing AI agents through inventory, risk-tiered autonomy, policy enforcement, versioned evidence, change gates, and incident controls.",
+      "wordCount": 2528,
+      "titleTokens": [
+        "a",
+        "agent",
+        "agents",
+        "ai",
+        "build",
+        "control",
+        "for",
+        "governance",
+        "plane"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-advertising-recommendation-systems.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-advertising-recommendation-systems/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Advertising and Recommendation Systems",
+      "description": "CTR prediction, real-time bidding, RecSys architectures, and the ML behind ads",
+      "wordCount": 1616,
+      "titleTokens": [
+        "advertising",
+        "ai",
+        "and",
+        "engineer",
+        "guide",
+        "recommendation",
+        "s",
+        "systems",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-data-engineering.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-data-engineering/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Data Engineering",
+      "description": "Feature stores, data pipelines, streaming, and batch processing for AI systems",
+      "wordCount": 1366,
+      "titleTokens": [
+        "ai",
+        "data",
+        "engineer",
+        "engineering",
+        "guide",
+        "s",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-evaluation-safety.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-evaluation-safety/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Evaluation, Safety, and Alignment",
+      "description": "Benchmarks, red teaming, guardrails, and responsible AI practices for production systems",
+      "wordCount": 2098,
+      "titleTokens": [
+        "ai",
+        "alignment",
+        "and",
+        "engineer",
+        "evaluation",
+        "guide",
+        "s",
+        "safety",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-foundational-ml-concepts.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-foundational-ml-concepts/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Foundational ML Concepts",
+      "description": "Essential machine learning theory, neural network architectures, and training fundamentals every AI engineer must know",
+      "wordCount": 1651,
+      "titleTokens": [
+        "ai",
+        "concepts",
+        "engineer",
+        "foundational",
+        "guide",
+        "ml",
+        "s",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-graph-databases-ontology.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-graph-databases-ontology/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Graph Databases and Ontology",
+      "description": "Knowledge graphs, Neo4j, RDF, and ontology engineering for AI applications",
+      "wordCount": 1451,
+      "titleTokens": [
+        "ai",
+        "and",
+        "databases",
+        "engineer",
+        "graph",
+        "guide",
+        "ontology",
+        "s",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-llm-application-architecture.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-llm-application-architecture/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to LLM Application Architecture",
+      "description": "Patterns for building production LLM applications: prompts, chains, agents, and evaluation",
+      "wordCount": 1628,
+      "titleTokens": [
+        "ai",
+        "application",
+        "architecture",
+        "engineer",
+        "guide",
+        "llm",
+        "s",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-mlops-infrastructure.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-mlops-infrastructure/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to MLOps and AI Infrastructure",
+      "description": "Training pipelines, model serving, monitoring, and the infrastructure behind production AI",
+      "wordCount": 1446,
+      "titleTokens": [
+        "ai",
+        "and",
+        "engineer",
+        "guide",
+        "infrastructure",
+        "mlops",
+        "s",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-search-information-retrieval.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-search-information-retrieval/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Search and Information Retrieval",
+      "description": "From BM25 to RAG: understanding search systems that power modern AI applications",
+      "wordCount": 1437,
+      "titleTokens": [
+        "ai",
+        "and",
+        "engineer",
+        "guide",
+        "information",
+        "retrieval",
+        "s",
+        "search",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-engineer-vector-databases.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-engineer-vector-databases/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI Engineer's Guide to Vector Databases",
+      "description": "Deep dive into vector databases, embeddings, and similarity search for production AI systems",
+      "wordCount": 1186,
+      "titleTokens": [
+        "ai",
+        "databases",
+        "engineer",
+        "guide",
+        "s",
+        "to",
+        "vector"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ai-gateway-streaming-transcription-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-gateway-streaming-transcription-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Streaming Transcription in Production: Audio, Tokens, and Voice-Agent Boundaries",
+      "description": "A production guide to Vercel AI Gateway streaming transcription: raw PCM, browser capture, ephemeral tokens, transcript state, latency, privacy, reliability, evaluation, and voice-agent architecture.",
+      "wordCount": 3272,
+      "titleTokens": [
+        "agent",
+        "and",
+        "audio",
+        "boundaries",
+        "in",
+        "production",
+        "streaming",
+        "tokens",
+        "transcription",
+        "voice"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/align-astro-mdx-frontmatter-with-the-live-schema.mdx",
+      "oldUrl": "https://restato.github.io/blog/align-astro-mdx-frontmatter-with-the-live-schema/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Prevent Astro MDX Frontmatter Drift with Build-Time Schema Checks",
+      "description": "A practical workflow for aligning generated MDX with an Astro content collection schema and catching metadata drift before publication.",
+      "wordCount": 1242,
+      "titleTokens": [
+        "astro",
+        "build",
+        "checks",
+        "drift",
+        "frontmatter",
+        "mdx",
+        "prevent",
+        "schema",
+        "time",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/arc-note-ad-supported-ai-tarot-case-study.mdx",
+      "oldUrl": "https://restato.github.io/blog/arc-note-ad-supported-ai-tarot-case-study/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Building Arc Note: An Ad-Supported AI Tarot Reflection Product",
+      "description": "How Arc Note separates a useful free tarot reflection from optional ad-unlocked AI detail while protecting private reading URLs.",
+      "wordCount": 997,
+      "titleTokens": [
+        "ad",
+        "ai",
+        "an",
+        "arc",
+        "building",
+        "note",
+        "product",
+        "reflection",
+        "supported",
+        "tarot"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/autoresearch-practical-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/autoresearch-practical-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AutoResearch by Andrej Karpathy: A Practical, Beginner-Friendly Deep Dive",
+      "description": "A detailed guide to understanding, running, and extending karpathy/autoresearch with architecture diagrams, code walkthroughs, references, and implementation tips.",
+      "wordCount": 1071,
+      "titleTokens": [
+        "a",
+        "andrej",
+        "autoresearch",
+        "beginner",
+        "by",
+        "deep",
+        "dive",
+        "friendly",
+        "karpathy",
+        "practical"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/build-ontology-driven-ai-agent.mdx",
+      "oldUrl": "https://restato.github.io/blog/build-ontology-driven-ai-agent/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Build an Ontology-Driven AI Agent",
+      "description": "Design a vendor-neutral operational agent with a domain model, constrained actions, policy checks, approval, idempotency, audit logs, and deployment-focused evaluation.",
+      "wordCount": 2184,
+      "titleTokens": [
+        "agent",
+        "ai",
+        "an",
+        "build",
+        "driven",
+        "ontology"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/building-a-smooth-git-workflow-with-claude-code.mdx",
+      "oldUrl": "https://restato.github.io/blog/building-a-smooth-git-workflow-with-claude-code/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Building a Smooth Git Workflow with Claude Code",
+      "description": "Created /commit and /pr skills for a seamless development cycle.",
+      "wordCount": 406,
+      "titleTokens": [
+        "a",
+        "building",
+        "claude",
+        "code",
+        "git",
+        "smooth",
+        "with",
+        "workflow"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/building-auto-dev-blog-generator.mdx",
+      "oldUrl": "https://restato.github.io/blog/building-auto-dev-blog-generator/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Building an Auto Dev Blog Generator",
+      "description": "Built a tool that turns my coding sessions into blog posts automatically. No more manual writing.",
+      "wordCount": 654,
+      "titleTokens": [
+        "an",
+        "auto",
+        "blog",
+        "building",
+        "dev",
+        "generator"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/building-blog-with-astro.mdx",
+      "oldUrl": "https://restato.github.io/blog/building-blog-with-astro/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "Astro로 블로그 만들기",
+      "description": "Next.js에서 Astro로 전환하며 배운 것들",
+      "wordCount": 171,
+      "titleTokens": [
+        "astro로",
+        "만들기",
+        "블로그"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/choosing-yolo-confidence-threshold.mdx",
+      "oldUrl": "https://restato.github.io/blog/choosing-yolo-confidence-threshold/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Choosing the Right Confidence Threshold for YOLO",
+      "description": "The default 0.25 works, but understanding why matters for production apps.",
+      "wordCount": 367,
+      "titleTokens": [
+        "choosing",
+        "confidence",
+        "for",
+        "right",
+        "the",
+        "threshold",
+        "yolo"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-common-mistakes.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-common-mistakes/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Common Mistakes to Avoid with Claude Code",
+      "description": "Learn from others' mistakes to use Claude Code more effectively.",
+      "wordCount": 885,
+      "titleTokens": [
+        "avoid",
+        "claude",
+        "code",
+        "common",
+        "mistakes",
+        "to",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-compact-strategy.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-compact-strategy/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Compact Strategy: When and How",
+      "description": "Master the /compact command to manage context and save tokens in long sessions.",
+      "wordCount": 782,
+      "titleTokens": [
+        "and",
+        "claude",
+        "code",
+        "compact",
+        "how",
+        "strategy",
+        "when"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-companion-stack.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-companion-stack/",
+      "language": "en",
+      "translationKey": null,
+      "title": "What to Use with Claude Code: The Practical Companion Stack (Deep Guide)",
+      "description": "A deeply practical, field-tested guide to the tools, workflows, and habits that make Claude Code dramatically more useful in real projects.",
+      "wordCount": 1192,
+      "titleTokens": [
+        "claude",
+        "code",
+        "companion",
+        "deep",
+        "guide",
+        "practical",
+        "stack",
+        "the",
+        "to",
+        "use",
+        "what",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-deep-dive.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-deep-dive/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Deep Dive: Philosophy, Architecture, and Practical Guide for Teams",
+      "description": "A comprehensive analysis of Anthropic's Claude Code — the values behind it, how it works, why it matters, and how teams and organizations can adopt, deploy, and manage it effectively.",
+      "wordCount": 4031,
+      "titleTokens": [
+        "and",
+        "architecture",
+        "claude",
+        "code",
+        "deep",
+        "dive",
+        "for",
+        "guide",
+        "philosophy",
+        "practical",
+        "teams"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-design-consistency.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-design-consistency/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Keeping Design Consistent with Claude Code",
+      "description": "How to maintain consistent code style, patterns, and architecture with CLAUDE.md and hooks.",
+      "wordCount": 887,
+      "titleTokens": [
+        "claude",
+        "code",
+        "consistent",
+        "design",
+        "keeping",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-first-setup-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-first-setup-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code First Setup: Complete Beginner Guide",
+      "description": "Everything you need to know to start using Claude Code effectively.",
+      "wordCount": 736,
+      "titleTokens": [
+        "beginner",
+        "claude",
+        "code",
+        "complete",
+        "first",
+        "guide",
+        "setup"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fix-anthropic-api-key-not-set.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fix-anthropic-api-key-not-set/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fix: Claude Code ANTHROPIC_API_KEY Not Set Error",
+      "description": "How to fix the ANTHROPIC_API_KEY environment variable not set error in Claude Code.",
+      "wordCount": 438,
+      "titleTokens": [
+        "anthropic",
+        "api",
+        "claude",
+        "code",
+        "error",
+        "fix",
+        "key",
+        "not",
+        "set"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fix-context-window-exceeded.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fix-context-window-exceeded/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fix: Claude Code Context Window Exceeded Error",
+      "description": "How to fix context window limit errors and manage long sessions in Claude Code.",
+      "wordCount": 582,
+      "titleTokens": [
+        "claude",
+        "code",
+        "context",
+        "error",
+        "exceeded",
+        "fix",
+        "window"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fix-rate-limit-exceeded.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fix-rate-limit-exceeded/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fix: Claude Code Rate Limit Exceeded (429 Error)",
+      "description": "How to handle rate limiting errors and optimize your Claude Code usage.",
+      "wordCount": 698,
+      "titleTokens": [
+        "429",
+        "claude",
+        "code",
+        "error",
+        "exceeded",
+        "fix",
+        "limit",
+        "rate"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fix-slow-responses.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fix-slow-responses/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fix: Claude Code Slow Responses (30+ Seconds)",
+      "description": "Diagnose and fix slow response times in Claude Code sessions.",
+      "wordCount": 700,
+      "titleTokens": [
+        "30",
+        "claude",
+        "code",
+        "fix",
+        "responses",
+        "seconds",
+        "slow"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fix-tool-execution-timeout.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fix-tool-execution-timeout/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fix: Claude Code Tool Execution Timed Out Error",
+      "description": "How to handle and prevent tool execution timeout errors in Claude Code.",
+      "wordCount": 691,
+      "titleTokens": [
+        "claude",
+        "code",
+        "error",
+        "execution",
+        "fix",
+        "out",
+        "timed",
+        "tool"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-fresh-context.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-fresh-context/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fresh Context Philosophy: When to Start New Sessions",
+      "description": "Why starting fresh sessions often produces better results than continuing long ones.",
+      "wordCount": 814,
+      "titleTokens": [
+        "context",
+        "fresh",
+        "new",
+        "philosophy",
+        "sessions",
+        "start",
+        "to",
+        "when"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-git-workflows.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-git-workflows/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Git Workflows with Claude Code",
+      "description": "How to use Claude Code for commits, branches, PRs, and code review.",
+      "wordCount": 803,
+      "titleTokens": [
+        "claude",
+        "code",
+        "git",
+        "with",
+        "workflows"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-github-actions.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-github-actions/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Running Claude Code in GitHub Actions",
+      "description": "Set up Claude Code in CI/CD pipelines for automated code review, fixes, and PR management.",
+      "wordCount": 872,
+      "titleTokens": [
+        "actions",
+        "claude",
+        "code",
+        "github",
+        "in",
+        "running"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-headless-mode.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-headless-mode/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Headless Mode for Batch Tasks and CI/CD",
+      "description": "Run Claude Code without interaction for automation, scripts, and pipelines.",
+      "wordCount": 905,
+      "titleTokens": [
+        "and",
+        "batch",
+        "cd",
+        "ci",
+        "claude",
+        "code",
+        "for",
+        "headless",
+        "mode",
+        "tasks"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-hooks-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-hooks-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Hooks: Automate Tasks on Every Change",
+      "description": "Set up hooks to auto-format, lint, test, and validate code after Claude makes changes.",
+      "wordCount": 757,
+      "titleTokens": [
+        "automate",
+        "change",
+        "claude",
+        "code",
+        "every",
+        "hooks",
+        "on",
+        "tasks"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-installation-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-installation-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "How to Install Claude Code on Mac, Windows, and Linux",
+      "description": "Complete installation guide for Claude Code across all major operating systems.",
+      "wordCount": 532,
+      "titleTokens": [
+        "and",
+        "claude",
+        "code",
+        "how",
+        "install",
+        "linux",
+        "mac",
+        "on",
+        "to",
+        "windows"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-keyboard-shortcuts.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-keyboard-shortcuts/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Keyboard Shortcuts Cheat Sheet",
+      "description": "Essential keyboard shortcuts to speed up your Claude Code workflow.",
+      "wordCount": 795,
+      "titleTokens": [
+        "cheat",
+        "claude",
+        "code",
+        "keyboard",
+        "sheet",
+        "shortcuts"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-limitations.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-limitations/",
+      "language": "en",
+      "translationKey": null,
+      "title": "What Claude Code Cannot Do: Known Limitations",
+      "description": "Understanding the boundaries of Claude Code to set realistic expectations.",
+      "wordCount": 835,
+      "titleTokens": [
+        "cannot",
+        "claude",
+        "code",
+        "do",
+        "known",
+        "limitations",
+        "what"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-mcp-basics.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-mcp-basics/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code MCP Basics: Connecting External Tools",
+      "description": "How to set up MCP servers to connect Claude Code with databases, APIs, and other tools.",
+      "wordCount": 714,
+      "titleTokens": [
+        "basics",
+        "claude",
+        "code",
+        "connecting",
+        "external",
+        "mcp",
+        "tools"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-model-selection.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-model-selection/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Model Selection for Cost and Speed",
+      "description": "How to choose between Haiku, Sonnet, and Opus for different tasks.",
+      "wordCount": 902,
+      "titleTokens": [
+        "and",
+        "claude",
+        "code",
+        "cost",
+        "for",
+        "model",
+        "selection",
+        "speed"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-parallel-workflows.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-parallel-workflows/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Parallel Workflows in Claude Code: Running Multiple Tasks at Once",
+      "description": "How to use subagents and multiple sessions to work on several things simultaneously.",
+      "wordCount": 830,
+      "titleTokens": [
+        "at",
+        "claude",
+        "code",
+        "in",
+        "multiple",
+        "once",
+        "parallel",
+        "running",
+        "tasks",
+        "workflows"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-permissions-explained.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-permissions-explained/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Understanding Claude Code Permission System",
+      "description": "How Claude Code permissions work and how to configure them for your workflow.",
+      "wordCount": 710,
+      "titleTokens": [
+        "claude",
+        "code",
+        "permission",
+        "system",
+        "understanding"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-scripting-efficiency.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-scripting-efficiency/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Scripting for Token Efficiency in Claude Code",
+      "description": "Use bash scripts to reduce Claude Code token usage and automate repetitive tasks.",
+      "wordCount": 872,
+      "titleTokens": [
+        "claude",
+        "code",
+        "efficiency",
+        "for",
+        "in",
+        "scripting",
+        "token"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-skills-token-saver.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-skills-token-saver/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Skills: How They Save Tokens",
+      "description": "Why skills reduce token usage and how to leverage on-demand loading.",
+      "wordCount": 837,
+      "titleTokens": [
+        "claude",
+        "code",
+        "how",
+        "save",
+        "skills",
+        "they",
+        "tokens"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-slash-commands.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-slash-commands/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Creating Custom Slash Commands in Claude Code",
+      "description": "Build project-specific commands to speed up repetitive workflows.",
+      "wordCount": 789,
+      "titleTokens": [
+        "claude",
+        "code",
+        "commands",
+        "creating",
+        "custom",
+        "in",
+        "slash"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-subagents-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-subagents-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Subagents: Parallel Exploration and Analysis",
+      "description": "How to use subagents for faster codebase exploration and parallel task execution.",
+      "wordCount": 833,
+      "titleTokens": [
+        "analysis",
+        "and",
+        "claude",
+        "code",
+        "exploration",
+        "parallel",
+        "subagents"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-testing-automation.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-testing-automation/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Testing Automation Patterns with Claude Code",
+      "description": "Automate test creation, execution, and fixing with Claude Code hooks and scripts.",
+      "wordCount": 945,
+      "titleTokens": [
+        "automation",
+        "claude",
+        "code",
+        "patterns",
+        "testing",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-token-economy.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-token-economy/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code Token Economy: Understanding Costs",
+      "description": "How Claude Code token usage works and how to estimate your costs.",
+      "wordCount": 783,
+      "titleTokens": [
+        "claude",
+        "code",
+        "costs",
+        "economy",
+        "token",
+        "understanding"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-vs-cursor-comparison.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-vs-cursor-comparison/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code vs Cursor: Which One Should You Use?",
+      "description": "An honest comparison of Claude Code and Cursor for real-world development workflows.",
+      "wordCount": 739,
+      "titleTokens": [
+        "claude",
+        "code",
+        "cursor",
+        "one",
+        "should",
+        "use",
+        "vs",
+        "which",
+        "you"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-vs-github-copilot.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-vs-github-copilot/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Claude Code vs GitHub Copilot: Key Differences Explained",
+      "description": "Comparing Claude Code and GitHub Copilot for different development needs.",
+      "wordCount": 786,
+      "titleTokens": [
+        "claude",
+        "code",
+        "copilot",
+        "differences",
+        "explained",
+        "github",
+        "key",
+        "vs"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-code-writing-claudemd.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-code-writing-claudemd/",
+      "language": "en",
+      "translationKey": null,
+      "title": "How to Write a CLAUDE.md That Actually Works",
+      "description": "Create effective project context files that make Claude Code understand your codebase.",
+      "wordCount": 916,
+      "titleTokens": [
+        "a",
+        "actually",
+        "claude",
+        "how",
+        "md",
+        "that",
+        "to",
+        "works",
+        "write"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/claude-worktree-parallel-sessions.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-worktree-parallel-sessions/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Building a Git Worktree Tool for Claude Code",
+      "description": "Made a CLI tool to run parallel Claude Code sessions with auto permission skipping.",
+      "wordCount": 462,
+      "titleTokens": [
+        "a",
+        "building",
+        "claude",
+        "code",
+        "for",
+        "git",
+        "tool",
+        "worktree"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/cleaning-up-sitemap-for-google.mdx",
+      "oldUrl": "https://restato.github.io/blog/cleaning-up-sitemap-for-google/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Cleaning Up Sitemaps for Google Search Console",
+      "description": "Google wasn't indexing my sitemap properly. Turned out I had redirect URLs polluting it.",
+      "wordCount": 295,
+      "titleTokens": [
+        "cleaning",
+        "console",
+        "for",
+        "google",
+        "search",
+        "sitemaps",
+        "up"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/codex-vs-claude-code-model-speed-effort-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/codex-vs-claude-code-model-speed-effort-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Codex vs Claude Code: Models, Speed, and Effort Without the Confusion",
+      "description": "A practical comparison of Codex and Claude Code models, reasoning effort, fast modes, context options, permissions, and task-specific defaults.",
+      "wordCount": 2849,
+      "titleTokens": [
+        "and",
+        "claude",
+        "code",
+        "codex",
+        "confusion",
+        "effort",
+        "models",
+        "speed",
+        "the",
+        "vs",
+        "without"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/commerce-ai-ml-high-impact-use-cases.mdx",
+      "oldUrl": "https://restato.github.io/blog/commerce-ai-ml-high-impact-use-cases/",
+      "language": "en",
+      "translationKey": null,
+      "title": "High-Impact AI/ML Use Cases in Commerce: What Actually Worked, How It Was Built, and Measured Results",
+      "description": "A practical, evidence-backed field guide to the most impactful AI/ML use cases in commerce, including architectures, methods, equations, implementation patterns, and reported outcomes from major companies.",
+      "wordCount": 1490,
+      "titleTokens": [
+        "actually",
+        "ai",
+        "and",
+        "built",
+        "cases",
+        "commerce",
+        "high",
+        "how",
+        "impact",
+        "in",
+        "it",
+        "measured",
+        "ml",
+        "results",
+        "use",
+        "was",
+        "what",
+        "worked"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/commerce-review-ai-ml-use-cases-metrics-methodologies.mdx",
+      "oldUrl": "https://restato.github.io/blog/commerce-review-ai-ml-use-cases-metrics-methodologies/",
+      "language": "en",
+      "translationKey": null,
+      "title": "AI/ML for Commerce Reviews: Use Cases, Online & Offline Metrics, and Methodology Playbook",
+      "description": "A practical research guide to review-driven AI/ML in e-commerce, including KPI frameworks, offline evaluation, formulas, and implementation patterns.",
+      "wordCount": 1697,
+      "titleTokens": [
+        "ai",
+        "and",
+        "cases",
+        "commerce",
+        "for",
+        "methodology",
+        "metrics",
+        "ml",
+        "offline",
+        "online",
+        "playbook",
+        "reviews",
+        "use"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/ai-sdk-7-production-agent-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/ai-sdk-7-production-agent-guide/",
+      "language": "en",
+      "translationKey": "ai-sdk-7-production-agent-guide",
+      "title": "AI SDK 7 Production Agents: Choose the Right Runtime Boundary",
+      "description": "Choose between ToolLoopAgent, WorkflowAgent, and HarnessAgent, then add approvals, recovery, isolation, timeouts, and observability at the right production boundary.",
+      "wordCount": 1415,
+      "titleTokens": [
+        "7",
+        "agents",
+        "ai",
+        "boundary",
+        "choose",
+        "production",
+        "right",
+        "runtime",
+        "sdk",
+        "the"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/astro-5-to-7-1-migration-audit.mdx",
+      "oldUrl": "https://restato.github.io/blog/astro-5-to-7-1-migration-audit/",
+      "language": "en",
+      "translationKey": "astro-5-to-7-1-migration-audit",
+      "title": "Astro 5 to 7.1 Migration Audit: Content Layer, Node 22, and Tailwind",
+      "description": "Audit an Astro 5 GitHub Pages site for Node 22, Content Layer, entry API, route, and Tailwind changes before upgrading to Astro 7.1.",
+      "wordCount": 1409,
+      "titleTokens": [
+        "1",
+        "22",
+        "5",
+        "7",
+        "and",
+        "astro",
+        "audit",
+        "content",
+        "layer",
+        "migration",
+        "node",
+        "tailwind",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/claude-opus-5-migration-copilot-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/claude-opus-5-migration-copilot-guide/",
+      "language": "en",
+      "translationKey": "claude-opus-5-migration-copilot-guide",
+      "title": "Migrate to Claude Opus 5: Thinking, Effort, Prompts, and Copilot",
+      "description": "Move from Claude Opus 4.8 or earlier by re-budgeting thinking, sweeping effort, updating prompts and tool assumptions, evaluating regressions, and enabling Copilot policy.",
+      "wordCount": 1560,
+      "titleTokens": [
+        "5",
+        "and",
+        "claude",
+        "copilot",
+        "effort",
+        "migrate",
+        "opus",
+        "prompts",
+        "thinking",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/eve-installable-agent-extensions-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/eve-installable-agent-extensions-guide/",
+      "language": "en",
+      "translationKey": "eve-installable-agent-extensions-guide",
+      "title": "Build eve Extensions as Versioned Capability Boundaries",
+      "description": "Package eve tools, connections, skills, instructions, and hooks without losing control of namespaces, secrets, approvals, runtime policy, or upgrade risk.",
+      "wordCount": 1436,
+      "titleTokens": [
+        "as",
+        "boundaries",
+        "build",
+        "capability",
+        "eve",
+        "extensions",
+        "versioned"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/gemini-3-6-flash-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/gemini-3-6-flash-migration-guide/",
+      "language": "en",
+      "translationKey": "gemini-3-6-flash-migration-guide",
+      "title": "Gemini 3.6 Flash Migration: API Changes, Copilot, and AI Gateway",
+      "description": "Migrate to Gemini 3.6 Flash or 3.5 Flash-Lite by fixing deprecated sampling options, prefilled turns, thinking settings, Copilot policy, and AI Gateway IDs.",
+      "wordCount": 1370,
+      "titleTokens": [
+        "3",
+        "6",
+        "ai",
+        "and",
+        "api",
+        "changes",
+        "copilot",
+        "flash",
+        "gateway",
+        "gemini",
+        "migration"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/github-content-os-agent-skills-workflow.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-content-os-agent-skills-workflow/",
+      "language": "en",
+      "translationKey": "github-content-os-agent-skills-workflow",
+      "title": "Build a GitHub Content OS for Agents: Policy, Skills, State, and Gates",
+      "description": "Use GitHub as an auditable control plane for agent-assisted content by separating policy, reusable skills, editorial state, public artifacts, and publication gates.",
+      "wordCount": 1493,
+      "titleTokens": [
+        "a",
+        "agents",
+        "and",
+        "build",
+        "content",
+        "for",
+        "gates",
+        "github",
+        "os",
+        "policy",
+        "skills",
+        "state"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/github-copilot-code-review-customization-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-copilot-code-review-customization-guide/",
+      "language": "en",
+      "translationKey": "github-copilot-code-review-customization-guide",
+      "title": "Customize GitHub Copilot Code Review with Instructions, Setup, and Network Controls",
+      "description": "Configure GitHub Copilot code review with head-branch instructions, a dedicated setup workflow, firewall rules, runner isolation, and observable review evidence.",
+      "wordCount": 1698,
+      "titleTokens": [
+        "and",
+        "code",
+        "controls",
+        "copilot",
+        "customize",
+        "github",
+        "instructions",
+        "network",
+        "review",
+        "setup",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/github-copilot-managed-settings-governance-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-copilot-managed-settings-governance-guide/",
+      "language": "en",
+      "translationKey": "github-copilot-managed-settings-governance-guide",
+      "title": "Govern the GitHub Copilot App and Cloud Agent with Managed Settings",
+      "description": "Separate Copilot app access, enterprise managed client behavior, plugin policy, and cloud-agent repository authority with a valid managed-settings rollout.",
+      "wordCount": 1676,
+      "titleTokens": [
+        "agent",
+        "and",
+        "app",
+        "cloud",
+        "copilot",
+        "github",
+        "govern",
+        "managed",
+        "settings",
+        "the",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/github-issues-agent-automation-controls-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-issues-agent-automation-controls-guide/",
+      "language": "en",
+      "translationKey": "github-issues-agent-automation-controls-guide",
+      "title": "Operate GitHub Issues Agent Automation with Confidence, Approvals, and Safe Outputs",
+      "description": "Roll out GitHub Issues agent automation with confidence thresholds, approval suggestions, rationale, safe-output constraints, staged previews, and action-level calibration.",
+      "wordCount": 2168,
+      "titleTokens": [
+        "agent",
+        "and",
+        "approvals",
+        "automation",
+        "confidence",
+        "github",
+        "issues",
+        "operate",
+        "outputs",
+        "safe",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/github-models-retirement-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-models-retirement-migration-guide/",
+      "language": "en",
+      "translationKey": "github-models-retirement-migration-guide",
+      "title": "After GitHub Models Retirement: Migrate Inference and Remove Legacy Access",
+      "description": "Recover from GitHub Models retirement by finding dependencies, choosing a replacement, validating provider behavior, and removing dead fallbacks and permissions.",
+      "wordCount": 1786,
+      "titleTokens": [
+        "access",
+        "after",
+        "and",
+        "github",
+        "inference",
+        "legacy",
+        "migrate",
+        "models",
+        "remove",
+        "retirement"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/gpt-5-6-sol-terra-luna-api-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/gpt-5-6-sol-terra-luna-api-guide/",
+      "language": "en",
+      "translationKey": "gpt-5-6-sol-terra-luna-api-guide",
+      "title": "GPT-5.6 Sol, Terra, and Luna: API Pricing and Migration Guide",
+      "description": "Compare current GPT-5.6 model IDs, post-price-cut API rates, context and cache rules, then migrate with workload evaluations instead of a global model rename.",
+      "wordCount": 1532,
+      "titleTokens": [
+        "5",
+        "6",
+        "and",
+        "api",
+        "gpt",
+        "guide",
+        "luna",
+        "migration",
+        "pricing",
+        "sol",
+        "terra"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/mcp-2026-07-28-stateless-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/mcp-2026-07-28-stateless-migration-guide/",
+      "language": "en",
+      "translationKey": "mcp-2026-07-28-stateless-migration-guide",
+      "title": "MCP 2026-07-28 Migration Guide: Stateless Requests and Conformance CI",
+      "description": "Migrate MCP clients and servers to stateless requests, explicit state handles, MRTR, subscriptions, cache metadata, and versioned conformance tests.",
+      "wordCount": 2086,
+      "titleTokens": [
+        "07",
+        "2026",
+        "28",
+        "and",
+        "ci",
+        "conformance",
+        "guide",
+        "mcp",
+        "migration",
+        "requests",
+        "stateless"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/openai-api-spend-limits-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/openai-api-spend-limits-guide/",
+      "language": "en",
+      "translationKey": "openai-api-spend-limits-guide",
+      "title": "OpenAI API Spend Limits: Layer Hard Caps with Application Controls",
+      "description": "Combine OpenAI organization and project hard spend limits with early alerts, project isolation, application budget states, and bounded fallbacks.",
+      "wordCount": 1394,
+      "titleTokens": [
+        "api",
+        "application",
+        "caps",
+        "controls",
+        "hard",
+        "layer",
+        "limits",
+        "openai",
+        "spend",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/vercel-ai-gateway-service-tiers-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/vercel-ai-gateway-service-tiers-guide/",
+      "language": "en",
+      "translationKey": "vercel-ai-gateway-service-tiers-guide",
+      "title": "Vercel AI Gateway Service Tiers: Route for Latency, Verify What You Bought",
+      "description": "Choose default, priority, and flex by workload, then use applied-tier metadata and accepted-outcome cost to verify the operational result.",
+      "wordCount": 1017,
+      "titleTokens": [
+        "ai",
+        "bought",
+        "for",
+        "gateway",
+        "latency",
+        "route",
+        "service",
+        "tiers",
+        "vercel",
+        "verify",
+        "what",
+        "you"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/vercel-blob-waf-security-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/vercel-blob-waf-security-guide/",
+      "language": "en",
+      "translationKey": "vercel-blob-waf-security-guide",
+      "title": "Vercel Blob WAF: Traffic Controls, Private Storage, and Safe Rollout",
+      "description": "Protect public Blob traffic with shared WAF rules while keeping identity-based access in Private Blob, then roll out deny, rate limit, and challenge without breaking clients.",
+      "wordCount": 1322,
+      "titleTokens": [
+        "and",
+        "blob",
+        "controls",
+        "private",
+        "rollout",
+        "safe",
+        "storage",
+        "traffic",
+        "vercel",
+        "waf"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/vercel-flags-rollout-audit-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/vercel-flags-rollout-audit-guide/",
+      "language": "en",
+      "translationKey": "vercel-flags-rollout-audit-guide",
+      "title": "Audit Vercel Flags Rollouts with Evaluation Metrics and Version Diffs",
+      "description": "Join Vercel Flags revision history, semantic diffs, evaluation dimensions, and application outcomes into a reviewable rollout and rollback evidence trail.",
+      "wordCount": 1448,
+      "titleTokens": [
+        "and",
+        "audit",
+        "diffs",
+        "evaluation",
+        "flags",
+        "metrics",
+        "rollouts",
+        "vercel",
+        "version",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/vercel-sandbox-dashboard-incident-response-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/vercel-sandbox-dashboard-incident-response-guide/",
+      "language": "en",
+      "translationKey": "vercel-sandbox-dashboard-incident-response-guide",
+      "title": "Vercel Sandbox Dashboard Incident Response: Observe Before You Mutate",
+      "description": "Use the Sandbox dashboard to inspect, contain, and recover agent workloads without leaking secrets, destroying evidence, or reusing suspect state.",
+      "wordCount": 1122,
+      "titleTokens": [
+        "before",
+        "dashboard",
+        "incident",
+        "mutate",
+        "observe",
+        "response",
+        "sandbox",
+        "vercel",
+        "you"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/en/vercel-workflow-30-minute-step-duration-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/vercel-workflow-30-minute-step-duration-guide/",
+      "language": "en",
+      "translationKey": "vercel-workflow-30-minute-step-duration-guide",
+      "title": "Vercel Workflow 30-Minute Steps: Design for Retry, Cancellation, and Cost",
+      "description": "Enable 1,800-second Workflow steps safely by choosing recoverable boundaries, idempotent effects, cooperative cancellation, and bounded retry budgets.",
+      "wordCount": 1165,
+      "titleTokens": [
+        "30",
+        "and",
+        "cancellation",
+        "cost",
+        "design",
+        "for",
+        "minute",
+        "retry",
+        "steps",
+        "vercel",
+        "workflow"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/enterprise-agent-platform-architecture-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/enterprise-agent-platform-architecture-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Enterprise Agent Platforms: Build the Operating System, Not a Bot Factory",
+      "description": "A vendor-neutral architecture and 90-day roadmap for enterprise agent runtimes, identity, tools, business context, governance, evaluation, observability, and lifecycle management.",
+      "wordCount": 2868,
+      "titleTokens": [
+        "a",
+        "agent",
+        "bot",
+        "build",
+        "enterprise",
+        "factory",
+        "not",
+        "operating",
+        "platforms",
+        "system",
+        "the"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/enterprise-ai-governance-operating-model-roadmap.mdx",
+      "oldUrl": "https://restato.github.io/blog/enterprise-ai-governance-operating-model-roadmap/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Enterprise AI Governance: An Operating Model, Platform, and Maturity Roadmap",
+      "description": "A practical guide to AI governance across decision rights, policy, platform controls, collaboration, industry examples, agent governance, metrics, and a staged enterprise roadmap.",
+      "wordCount": 4184,
+      "titleTokens": [
+        "ai",
+        "an",
+        "and",
+        "enterprise",
+        "governance",
+        "maturity",
+        "model",
+        "operating",
+        "platform",
+        "roadmap"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/enterprise-conversational-agentic-search-architecture.mdx",
+      "oldUrl": "https://restato.github.io/blog/enterprise-conversational-agentic-search-architecture/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Enterprise Agentic Search: Architecture, Security, Cost, and a Food-Commerce Blueprint",
+      "description": "A buildable enterprise guide to conversational and agentic search, informed by Ask DoorDash: architecture, retrieval, tools, memory, security, cost, evaluation, component choices, food-commerce scenarios, and a maturity roadmap.",
+      "wordCount": 6259,
+      "titleTokens": [
+        "a",
+        "agentic",
+        "and",
+        "architecture",
+        "blueprint",
+        "commerce",
+        "cost",
+        "enterprise",
+        "food",
+        "search",
+        "security"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/enterprise-knowledge-context-platform-ai-agents.mdx",
+      "oldUrl": "https://restato.github.io/blog/enterprise-knowledge-context-platform-ai-agents/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Enterprise Knowledge for AI Agents: Build the Context Supply Chain",
+      "description": "A practical architecture for capturing company knowledge, turning code and data into governed context, and delivering it to agents without building an ontology nobody uses.",
+      "wordCount": 4023,
+      "titleTokens": [
+        "agents",
+        "ai",
+        "build",
+        "chain",
+        "context",
+        "enterprise",
+        "for",
+        "knowledge",
+        "supply",
+        "the"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/enterprise-llm-model-selection-platform-strategy.mdx",
+      "oldUrl": "https://restato.github.io/blog/enterprise-llm-model-selection-platform-strategy/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Enterprise LLM Strategy: Choose Models by Workload, Cost, and Control",
+      "description": "A July 2026 guide to commercial and open LLMs, model size, context, GPUs, leaderboards, routing, evaluation, cost optimization, governance, and enterprise platform design.",
+      "wordCount": 4879,
+      "titleTokens": [
+        "and",
+        "by",
+        "choose",
+        "control",
+        "cost",
+        "enterprise",
+        "llm",
+        "models",
+        "strategy",
+        "workload"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/fixing-anonymous-chat-after-i18n.mdx",
+      "oldUrl": "https://restato.github.io/blog/fixing-anonymous-chat-after-i18n/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fixing Anonymous Chat After i18n URL Changes",
+      "description": "Chat stopped connecting after adding language prefixes to URLs. Turned out to be a Vite cache issue.",
+      "wordCount": 263,
+      "titleTokens": [
+        "after",
+        "anonymous",
+        "changes",
+        "chat",
+        "fixing",
+        "i18n",
+        "url"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/fixing-api-response-format-mismatch-in-nextjs.mdx",
+      "oldUrl": "https://restato.github.io/blog/fixing-api-response-format-mismatch-in-nextjs/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fixing API Response Format Mismatch in Next.js",
+      "description": "Search wasn't showing results. Turned out frontend expected an array but got an object wrapper.",
+      "wordCount": 257,
+      "titleTokens": [
+        "api",
+        "fixing",
+        "format",
+        "in",
+        "js",
+        "mismatch",
+        "next",
+        "response"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/fixing-google-sitemap-fetch-error.mdx",
+      "oldUrl": "https://restato.github.io/blog/fixing-google-sitemap-fetch-error/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fixing Google Search Console Sitemap Fetch Error",
+      "description": "Why Google couldn't fetch my sitemap and how I fixed it.",
+      "wordCount": 175,
+      "titleTokens": [
+        "console",
+        "error",
+        "fetch",
+        "fixing",
+        "google",
+        "search",
+        "sitemap"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/fixing-imgly-background-removal-module-error.mdx",
+      "oldUrl": "https://restato.github.io/blog/fixing-imgly-background-removal-module-error/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fixing @imgly/background-removal Module Error on GitHub Pages",
+      "description": "The background removal tool was breaking in production. Turns out Vite was the culprit.",
+      "wordCount": 261,
+      "titleTokens": [
+        "background",
+        "error",
+        "fixing",
+        "github",
+        "imgly",
+        "module",
+        "on",
+        "pages",
+        "removal"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/fixing-tmux-scroll-jumping-on-typing.mdx",
+      "oldUrl": "https://restato.github.io/blog/fixing-tmux-scroll-jumping-on-typing/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Fixing tmux Scroll Jumping on Typing",
+      "description": "My tmux kept scrolling up while typing. Turns out the status bar was refreshing too often.",
+      "wordCount": 205,
+      "titleTokens": [
+        "fixing",
+        "jumping",
+        "on",
+        "scroll",
+        "tmux",
+        "typing"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/gemma-4-comprehensive-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/gemma-4-comprehensive-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Google Gemma 4: A Comprehensive Guide to the Most Capable Open Model Family",
+      "description": "Deep dive into Google DeepMind's Gemma 4 — architecture, benchmarks, multimodal capabilities, and how it compares to Llama 4, Qwen 3.5, and other leading open LLMs in 2026.",
+      "wordCount": 2284,
+      "titleTokens": [
+        "4",
+        "a",
+        "capable",
+        "comprehensive",
+        "family",
+        "gemma",
+        "google",
+        "guide",
+        "model",
+        "most",
+        "open",
+        "the",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/github-link-post.mdx",
+      "oldUrl": "https://restato.github.io/blog/github-link-post/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "GitHub - 개발자의 필수 도구",
+      "description": "GitHub이 왜 개발자들에게 필수적인 도구인지, 그리고 어떻게 활용할 수 있는지 알아봅니다.",
+      "wordCount": 131,
+      "titleTokens": [
+        "github",
+        "개발자의",
+        "도구",
+        "필수"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/google-nanobanana-2-service-opportunities.mdx",
+      "oldUrl": "https://restato.github.io/blog/google-nanobanana-2-service-opportunities/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Google NanoBanana 2: Where It Can Create New Product Value",
+      "description": "A practical deep-dive on how a next-generation multimodal NanoBanana model could expand real-world service opportunities, why those opportunities become technically feasible, and how to prompt for reliable outcomes.",
+      "wordCount": 1455,
+      "titleTokens": [
+        "2",
+        "can",
+        "create",
+        "google",
+        "it",
+        "nanobanana",
+        "new",
+        "product",
+        "value",
+        "where"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/gpt-5-6-agent-engineering-production-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/gpt-5-6-agent-engineering-production-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "GPT-5.6 Agent Engineering: Tools, Permissions, and Evaluation in Production",
+      "description": "A practical guide to model routing, permission boundaries, verification loops, and cost controls for production agents built with GPT-5.6 and its 1.05M-token context window.",
+      "wordCount": 1734,
+      "titleTokens": [
+        "5",
+        "6",
+        "agent",
+        "and",
+        "engineering",
+        "evaluation",
+        "gpt",
+        "in",
+        "permissions",
+        "production",
+        "tools"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/harness-engineering-guide-claude-code.mdx",
+      "oldUrl": "https://restato.github.io/blog/harness-engineering-guide-claude-code/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Harness Engineering: The Complete Guide to Configuring Claude Code for Maximum Productivity",
+      "description": "Learn how to build a harness around Claude Code using CLAUDE.md, hooks, commands, skills, and permissions. A practical guide with real examples and diagrams.",
+      "wordCount": 2424,
+      "titleTokens": [
+        "claude",
+        "code",
+        "complete",
+        "configuring",
+        "engineering",
+        "for",
+        "guide",
+        "harness",
+        "maximum",
+        "productivity",
+        "the",
+        "to"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/hello-vibe-coding.mdx",
+      "oldUrl": "https://restato.github.io/blog/hello-vibe-coding/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "Vibe Coding 시작하기",
+      "description": "Claude와 함께하는 새로운 개발 방식, Vibe Coding을 시작합니다.",
+      "wordCount": 122,
+      "titleTokens": [
+        "coding",
+        "vibe",
+        "시작하기"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/hermes-agent-self-hosted-ai-agent-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/hermes-agent-self-hosted-ai-agent-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Hermes Agent: A Self-Hosted AI Agent That Learns Your Workflow",
+      "description": "A practical guide to Nous Research's Hermes Agent: models, memory, skills, messaging, cron, subagents, Docker isolation, and a safe rollout path.",
+      "wordCount": 2399,
+      "titleTokens": [
+        "a",
+        "agent",
+        "ai",
+        "hermes",
+        "hosted",
+        "learns",
+        "self",
+        "that",
+        "workflow",
+        "your"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/humanizer-skill-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/humanizer-skill-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Humanizer: Why Clean AI Writing Still Sounds Wrong",
+      "description": "A detailed guide to the Humanizer skill, the writing patterns it catches, why AI prose often feels off, and how to use the skill without flattening your voice.",
+      "wordCount": 1357,
+      "titleTokens": [
+        "ai",
+        "clean",
+        "humanizer",
+        "sounds",
+        "still",
+        "why",
+        "writing",
+        "wrong"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/i18n-url-routing-and-split-sitemaps.mdx",
+      "oldUrl": "https://restato.github.io/blog/i18n-url-routing-and-split-sitemaps/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Adding i18n URL Routing and Split Sitemaps for Astro",
+      "description": "Made language switching actually change the URL, plus split sitemaps for better SEO.",
+      "wordCount": 445,
+      "titleTokens": [
+        "adding",
+        "and",
+        "astro",
+        "for",
+        "i18n",
+        "routing",
+        "sitemaps",
+        "split",
+        "url"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/improving-ai-workflow-orchestration-prompts.mdx",
+      "oldUrl": "https://restato.github.io/blog/improving-ai-workflow-orchestration-prompts/",
+      "language": "en",
+      "translationKey": null,
+      "title": "How to Improve an AI Workflow-Orchestration Prompt (and Why Each Line Matters)",
+      "description": "A practical rewrite of an agent workflow prompt with sentence-level rationale, implementation notes, diagrams, and ready-to-use templates.",
+      "wordCount": 1067,
+      "titleTokens": [
+        "ai",
+        "an",
+        "and",
+        "each",
+        "how",
+        "improve",
+        "line",
+        "matters",
+        "orchestration",
+        "prompt",
+        "to",
+        "why",
+        "workflow"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/improving-yolo-clover-detection.mdx",
+      "oldUrl": "https://restato.github.io/blog/improving-yolo-clover-detection/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Improving YOLO Model for Four-Leaf Clover Detection",
+      "description": "Went from 58% to targeting 80% mAP by switching to YOLOv8s-P2 and tuning augmentations.",
+      "wordCount": 343,
+      "titleTokens": [
+        "clover",
+        "detection",
+        "for",
+        "four",
+        "improving",
+        "leaf",
+        "model",
+        "yolo"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/inside-palantir-ontology.mdx",
+      "oldUrl": "https://restato.github.io/blog/inside-palantir-ontology/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Inside Palantir Ontology: Objects, Actions, and Governed AI",
+      "description": "A vendor-aware architecture analysis of Palantir Ontology, from objects and links to actions, functions, permissions, AIP Chatbots, evaluation, and platform trade-offs.",
+      "wordCount": 2074,
+      "titleTokens": [
+        "actions",
+        "ai",
+        "and",
+        "governed",
+        "inside",
+        "objects",
+        "ontology",
+        "palantir"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/installing-codex-superpowers-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/installing-codex-superpowers-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Installing Superpowers in Codex: Why Skills Matter More Than a Bigger Prompt",
+      "description": "A practical guide to installing Superpowers for Codex, what native skill discovery changes, and why reusable skills beat stuffing every rule into one giant prompt.",
+      "wordCount": 1097,
+      "titleTokens": [
+        "a",
+        "bigger",
+        "codex",
+        "in",
+        "installing",
+        "matter",
+        "more",
+        "prompt",
+        "skills",
+        "superpowers",
+        "than",
+        "why"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/ai-sdk-7-production-agent-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/ai-sdk-7-production-agent-guide/",
+      "language": "ko",
+      "translationKey": "ai-sdk-7-production-agent-guide",
+      "title": "AI SDK 7 프로덕션 에이전트: 올바른 런타임 경계 선택하기",
+      "description": "ToolLoopAgent, WorkflowAgent, HarnessAgent를 구분하고 승인, 복구, 격리, 타임아웃, 관측성을 올바른 프로덕션 경계에 배치하는 방법을 설명합니다.",
+      "wordCount": 1145,
+      "titleTokens": [
+        "7",
+        "ai",
+        "sdk",
+        "경계",
+        "런타임",
+        "선택하기",
+        "에이전트",
+        "올바른",
+        "프로덕션"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/astro-5-to-7-1-migration-audit.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/astro-5-to-7-1-migration-audit/",
+      "language": "ko",
+      "translationKey": "astro-5-to-7-1-migration-audit",
+      "title": "Astro 5에서 7.1로 올리기 전 점검할 것: Content Layer, Node 22, Tailwind",
+      "description": "Astro 5 기반 GitHub Pages 블로그를 7.1로 올릴 때 실제로 빌드를 막는 Content Collections, Node 버전, slug·render API와 Tailwind 전환 순서를 정리합니다.",
+      "wordCount": 1017,
+      "titleTokens": [
+        "1로",
+        "22",
+        "5에서",
+        "7",
+        "astro",
+        "content",
+        "layer",
+        "node",
+        "tailwind",
+        "것",
+        "올리기",
+        "전",
+        "점검할"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/claude-opus-5-migration-copilot-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/claude-opus-5-migration-copilot-guide/",
+      "language": "ko",
+      "translationKey": "claude-opus-5-migration-copilot-guide",
+      "title": "Claude Opus 5 마이그레이션: Thinking, Effort, 프롬프트, Copilot",
+      "description": "Claude Opus 4.8 이하에서 옮길 때 thinking 예산, effort, 프롬프트와 도구 가정, 회귀 평가, Copilot 정책을 순서대로 바꾸는 방법을 설명합니다.",
+      "wordCount": 1316,
+      "titleTokens": [
+        "5",
+        "claude",
+        "copilot",
+        "effort",
+        "opus",
+        "thinking",
+        "마이그레이션",
+        "프롬프트"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/eve-installable-agent-extensions-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/eve-installable-agent-extensions-guide/",
+      "language": "ko",
+      "translationKey": "eve-installable-agent-extensions-guide",
+      "title": "eve extension을 버전이 있는 능력 경계로 설계하기",
+      "description": "eve의 tool, connection, skill, instruction, hook을 package로 묶으면서 namespace, secret, approval, runtime policy, upgrade 위험을 통제하는 방법을 설명합니다.",
+      "wordCount": 1187,
+      "titleTokens": [
+        "eve",
+        "extension을",
+        "경계로",
+        "능력",
+        "버전이",
+        "설계하기",
+        "있는"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/gemini-3-6-flash-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/gemini-3-6-flash-migration-guide/",
+      "language": "ko",
+      "translationKey": "gemini-3-6-flash-migration-guide",
+      "title": "Gemini 3.6 Flash 마이그레이션: API 변경, Copilot, AI Gateway",
+      "description": "deprecated sampling 옵션, prefilled turn, thinking 설정, Copilot 정책, AI Gateway ID를 수정하며 Gemini 3.6 Flash 또는 3.5 Flash-Lite로 옮기는 방법을 설명합니다.",
+      "wordCount": 1143,
+      "titleTokens": [
+        "3",
+        "6",
+        "ai",
+        "api",
+        "copilot",
+        "flash",
+        "gateway",
+        "gemini",
+        "마이그레이션",
+        "변경"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/github-content-os-agent-skills-workflow.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/github-content-os-agent-skills-workflow/",
+      "language": "ko",
+      "translationKey": "github-content-os-agent-skills-workflow",
+      "title": "에이전트를 위한 GitHub Content OS: 정책, 스킬, 상태, 게이트",
+      "description": "정책, 재사용 skill, editorial state, public artifact, publication gate를 분리해 GitHub를 agent-assisted content의 audit 가능한 control plane으로 사용하는 방법을 설명합니다.",
+      "wordCount": 1257,
+      "titleTokens": [
+        "content",
+        "github",
+        "os",
+        "게이트",
+        "상태",
+        "스킬",
+        "에이전트를",
+        "위한",
+        "정책"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/github-copilot-code-review-customization-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/github-copilot-code-review-customization-guide/",
+      "language": "ko",
+      "translationKey": "github-copilot-code-review-customization-guide",
+      "title": "GitHub Copilot 코드 리뷰 맞춤 설정: 지침, Setup, Network 통제",
+      "description": "Head branch 지침, 전용 setup workflow, firewall, runner 분리와 검증 가능한 review 증거로 GitHub Copilot 코드 리뷰를 운영하는 방법을 설명합니다.",
+      "wordCount": 1428,
+      "titleTokens": [
+        "copilot",
+        "github",
+        "network",
+        "setup",
+        "리뷰",
+        "맞춤",
+        "설정",
+        "지침",
+        "코드",
+        "통제"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/github-copilot-managed-settings-governance-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/github-copilot-managed-settings-governance-guide/",
+      "language": "ko",
+      "translationKey": "github-copilot-managed-settings-governance-guide",
+      "title": "Managed Settings로 GitHub Copilot 앱과 Cloud Agent를 관리하는 방법",
+      "description": "Copilot 앱 접근, enterprise managed client 동작, plugin 정책, Cloud Agent의 repository 권한을 구분해 유효한 managed-settings 정책을 배포하는 방법을 설명합니다.",
+      "wordCount": 1306,
+      "titleTokens": [
+        "agent를",
+        "cloud",
+        "copilot",
+        "github",
+        "managed",
+        "settings로",
+        "관리하는",
+        "방법",
+        "앱과"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/github-issues-agent-automation-controls-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/github-issues-agent-automation-controls-guide/",
+      "language": "ko",
+      "translationKey": "github-issues-agent-automation-controls-guide",
+      "title": "GitHub Issues Agent 자동화 운영: Confidence, Approvals, Safe Outputs",
+      "description": "Confidence 임계값, approval suggestion, rationale, safe-output 제약, staged preview와 action별 calibration으로 GitHub Issues agent 자동화를 운영하는 방법을 설명합니다.",
+      "wordCount": 1852,
+      "titleTokens": [
+        "agent",
+        "approvals",
+        "confidence",
+        "github",
+        "issues",
+        "outputs",
+        "safe",
+        "운영",
+        "자동화"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/github-models-retirement-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/github-models-retirement-migration-guide/",
+      "language": "ko",
+      "translationKey": "github-models-retirement-migration-guide",
+      "title": "GitHub Models 종료 후 마이그레이션: 추론 경로와 권한 정리",
+      "description": "이미 종료된 GitHub Models의 inference API, 모델 카탈로그와 BYOK 의존성을 찾아 Microsoft Foundry 또는 다른 제공자로 옮기고 레거시 권한을 제거하는 절차입니다.",
+      "wordCount": 1314,
+      "titleTokens": [
+        "github",
+        "models",
+        "경로와",
+        "권한",
+        "마이그레이션",
+        "정리",
+        "종료",
+        "추론",
+        "후"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/gpt-5-6-sol-terra-luna-api-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/gpt-5-6-sol-terra-luna-api-guide/",
+      "language": "ko",
+      "translationKey": "gpt-5-6-sol-terra-luna-api-guide",
+      "title": "GPT-5.6 Sol·Terra·Luna 선택 가이드: API 가격과 마이그레이션",
+      "description": "GPT-5.6의 현재 모델 ID와 가격 인하 이후 API 요금, 컨텍스트·캐시 규칙을 비교하고 전역 교체가 아닌 워크로드 평가로 마이그레이션하는 방법을 설명합니다.",
+      "wordCount": 1265,
+      "titleTokens": [
+        "5",
+        "6",
+        "api",
+        "gpt",
+        "luna",
+        "sol",
+        "terra",
+        "가격과",
+        "가이드",
+        "마이그레이션",
+        "선택"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/mcp-2026-07-28-stateless-migration-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/mcp-2026-07-28-stateless-migration-guide/",
+      "language": "ko",
+      "translationKey": "mcp-2026-07-28-stateless-migration-guide",
+      "title": "MCP 2026-07-28 마이그레이션: Stateless 요청과 Conformance CI",
+      "description": "MCP 2026-07-28 최종 명세의 세션 제거, server/discover, MRTR, subscriptions/listen, 캐시 메타데이터와 conformance CI 전환 절차를 설명합니다.",
+      "wordCount": 1688,
+      "titleTokens": [
+        "07",
+        "2026",
+        "28",
+        "ci",
+        "conformance",
+        "mcp",
+        "stateless",
+        "마이그레이션",
+        "요청과"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/openai-api-spend-limits-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/openai-api-spend-limits-guide/",
+      "language": "ko",
+      "translationKey": "openai-api-spend-limits-guide",
+      "title": "OpenAI API 지출 한도: Hard Cap과 애플리케이션 통제 계층화",
+      "description": "OpenAI 조직·프로젝트 hard spend limit에 조기 알림, 프로젝트 분리, 애플리케이션 budget state와 제한된 fallback을 결합하는 방법을 설명합니다.",
+      "wordCount": 1156,
+      "titleTokens": [
+        "api",
+        "cap과",
+        "hard",
+        "openai",
+        "계층화",
+        "애플리케이션",
+        "지출",
+        "통제",
+        "한도"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/vercel-ai-gateway-service-tiers-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/vercel-ai-gateway-service-tiers-guide/",
+      "language": "ko",
+      "translationKey": "vercel-ai-gateway-service-tiers-guide",
+      "title": "Vercel AI Gateway Service Tier 운영 가이드: 지연을 라우팅하고 실제 적용을 검증하기",
+      "description": "default, priority, flex를 작업 유형별로 선택하고 applied-tier 메타데이터와 승인된 결과당 비용으로 운영 결과를 검증합니다.",
+      "wordCount": 839,
+      "titleTokens": [
+        "ai",
+        "gateway",
+        "service",
+        "tier",
+        "vercel",
+        "가이드",
+        "검증하기",
+        "라우팅하고",
+        "실제",
+        "운영",
+        "적용을",
+        "지연을"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/vercel-blob-waf-security-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/vercel-blob-waf-security-guide/",
+      "language": "ko",
+      "translationKey": "vercel-blob-waf-security-guide",
+      "title": "Vercel Blob WAF: Traffic 통제, Private Storage와 안전한 Rollout",
+      "description": "공개 Blob traffic은 공유 WAF rule로 보호하고 사용자별 접근은 Private Blob으로 분리한 뒤 deny, rate limit, challenge를 client 장애 없이 배포하는 방법을 설명합니다.",
+      "wordCount": 1119,
+      "titleTokens": [
+        "blob",
+        "private",
+        "rollout",
+        "storage와",
+        "traffic",
+        "vercel",
+        "waf",
+        "안전한",
+        "통제"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/vercel-flags-rollout-audit-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/vercel-flags-rollout-audit-guide/",
+      "language": "ko",
+      "translationKey": "vercel-flags-rollout-audit-guide",
+      "title": "Vercel Flags Rollout 감사: Evaluation Metrics와 Version Diff 연결하기",
+      "description": "Vercel Flags revision history, semantic diff, evaluation 차원과 application outcome을 검토 가능한 rollout·rollback 근거로 연결하는 방법을 설명합니다.",
+      "wordCount": 1180,
+      "titleTokens": [
+        "diff",
+        "evaluation",
+        "flags",
+        "metrics와",
+        "rollout",
+        "vercel",
+        "version",
+        "감사",
+        "연결하기"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/vercel-sandbox-dashboard-incident-response-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/vercel-sandbox-dashboard-incident-response-guide/",
+      "language": "ko",
+      "translationKey": "vercel-sandbox-dashboard-incident-response-guide",
+      "title": "Vercel Sandbox Dashboard 사고 대응: 변경 전에 먼저 관찰하기",
+      "description": "비밀 노출, 증거 훼손, 의심 상태 재사용 없이 Sandbox dashboard로 agent workload를 관찰·격리·복구합니다.",
+      "wordCount": 933,
+      "titleTokens": [
+        "dashboard",
+        "sandbox",
+        "vercel",
+        "관찰하기",
+        "대응",
+        "먼저",
+        "변경",
+        "사고",
+        "전에"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ko/vercel-workflow-30-minute-step-duration-guide.mdx",
+      "oldUrl": "https://restato.github.io/ko/blog/vercel-workflow-30-minute-step-duration-guide/",
+      "language": "ko",
+      "translationKey": "vercel-workflow-30-minute-step-duration-guide",
+      "title": "Vercel Workflow 30분 Step 운영 가이드: 재시도·취소·비용 경계 설계",
+      "description": "복구 가능한 경계, 멱등한 외부 변경, 협력적 취소, 제한된 재시도 예산으로 1,800초 Workflow step을 안전하게 활성화합니다.",
+      "wordCount": 920,
+      "titleTokens": [
+        "30분",
+        "step",
+        "vercel",
+        "workflow",
+        "가이드",
+        "경계",
+        "비용",
+        "설계",
+        "운영",
+        "재시도",
+        "취소"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/korean-food-commerce-embedding-tokenizer-strategy.mdx",
+      "oldUrl": "https://restato.github.io/blog/korean-food-commerce-embedding-tokenizer-strategy/",
+      "language": "en",
+      "translationKey": null,
+      "title": "How to Build and Operate a Company-Owned Embedding Tokenizer for Korean Food Commerce",
+      "description": "An end-to-end methodology for owning tokenizer and embedding capabilities in Korean food commerce: model strategy, data flywheel, evaluation metrics, platform delivery, and sustainability through feedback loops.",
+      "wordCount": 1720,
+      "titleTokens": [
+        "a",
+        "and",
+        "build",
+        "commerce",
+        "company",
+        "embedding",
+        "food",
+        "for",
+        "how",
+        "korean",
+        "operate",
+        "owned",
+        "to",
+        "tokenizer"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/llm-wiki-engineering-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/llm-wiki-engineering-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Build an LLM Wiki That Does Not Rot",
+      "description": "A practical architecture for persistent LLM-maintained knowledge, with source provenance, mutation rules, linting, retrieval boundaries, and evaluation.",
+      "wordCount": 2336,
+      "titleTokens": [
+        "an",
+        "build",
+        "does",
+        "llm",
+        "not",
+        "rot",
+        "that",
+        "wiki"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/making-claude-code-hooks-smarter.mdx",
+      "oldUrl": "https://restato.github.io/blog/making-claude-code-hooks-smarter/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Making Claude Code Hooks Smarter",
+      "description": "Added project detection so iOS hooks don't run in Python projects anymore.",
+      "wordCount": 343,
+      "titleTokens": [
+        "claude",
+        "code",
+        "hooks",
+        "making",
+        "smarter"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/managing-claude-code-permissions.mdx",
+      "oldUrl": "https://restato.github.io/blog/managing-claude-code-permissions/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Managing Claude Code Permissions",
+      "description": "Got tired of Claude asking permission for every command. Here's how I fixed it.",
+      "wordCount": 237,
+      "titleTokens": [
+        "claude",
+        "code",
+        "managing",
+        "permissions"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/nanobanana-vs-nanobanana2-prompting-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/nanobanana-vs-nanobanana2-prompting-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Nano Banana vs Nano Banana 2: Prompting, Capabilities, and Practical Usage",
+      "description": "A practical, engineering-focused comparison of Nano Banana and Nano Banana 2, including prompt design patterns, quality differences, and how to choose the right model for each task.",
+      "wordCount": 1299,
+      "titleTokens": [
+        "2",
+        "and",
+        "banana",
+        "capabilities",
+        "nano",
+        "practical",
+        "prompting",
+        "usage",
+        "vs"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/non-technical-agent-golden-path.mdx",
+      "oldUrl": "https://restato.github.io/blog/non-technical-agent-golden-path/",
+      "language": "en",
+      "translationKey": null,
+      "title": "A Golden Path for Non-Technical Beginners: Learn Agents and Launch a Real Service",
+      "description": "A practical, step-by-step roadmap for non-majors to go from zero to building and operating an AI agent-powered service.",
+      "wordCount": 1226,
+      "titleTokens": [
+        "a",
+        "agents",
+        "and",
+        "beginners",
+        "for",
+        "golden",
+        "launch",
+        "learn",
+        "non",
+        "path",
+        "real",
+        "service",
+        "technical"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/nvidia-vllm-openllm-compatibility-guide-qwen35-glm-deepseek-gemma.mdx",
+      "oldUrl": "https://restato.github.io/blog/nvidia-vllm-openllm-compatibility-guide-qwen35-glm-deepseek-gemma/",
+      "language": "en",
+      "translationKey": null,
+      "title": "NVIDIA GPU/Driver Compatibility for vLLM + OpenLLM: Qwen 3.5, GLM, DeepSeek, Gemma",
+      "description": "A practical compatibility and troubleshooting guide for serving modern open models with vLLM and OpenLLM, including NVIDIA GPU/driver baselines, CUDA alignment, and real-world failure patterns.",
+      "wordCount": 1351,
+      "titleTokens": [
+        "3",
+        "5",
+        "compatibility",
+        "deepseek",
+        "driver",
+        "for",
+        "gemma",
+        "glm",
+        "gpu",
+        "nvidia",
+        "openllm",
+        "qwen",
+        "vllm"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/online-tools-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/online-tools-guide/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "40+ 무료 온라인 도구 완벽 가이드",
+      "description": "개발자, 디자이너, 마케터를 위한 무료 온라인 도구 모음. QR 코드 생성, 비밀번호 생성, JSON 포매팅, 이미지 변환 등 다양한 도구를 브라우저에서 바로 사용하세요.",
+      "wordCount": 1191,
+      "titleTokens": [
+        "40",
+        "가이드",
+        "도구",
+        "무료",
+        "온라인",
+        "완벽"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ontology-operating-layer-for-ai-agents.mdx",
+      "oldUrl": "https://restato.github.io/blog/ontology-operating-layer-for-ai-agents/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Ontology as the Operating Layer for AI Agents",
+      "description": "Why operational AI agents need an explicit model of business objects, relationships, policies, permissions, and actions, and when that extra layer is worth building.",
+      "wordCount": 1897,
+      "titleTokens": [
+        "agents",
+        "ai",
+        "as",
+        "for",
+        "layer",
+        "ontology",
+        "operating",
+        "the"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/openllm-gpu-fundamentals-for-ai-ml-engineers.mdx",
+      "oldUrl": "https://restato.github.io/blog/openllm-gpu-fundamentals-for-ai-ml-engineers/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Open LLM GPU Fundamentals Every AI/ML Engineer Should Understand",
+      "description": "A practical deep-dive into GPU architecture, memory behavior, inference scheduling, and optimization techniques for serving Open LLMs effectively.",
+      "wordCount": 1370,
+      "titleTokens": [
+        "ai",
+        "engineer",
+        "every",
+        "fundamentals",
+        "gpu",
+        "llm",
+        "ml",
+        "open",
+        "should",
+        "understand"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/openllm-gpu-memory-training-serving-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/openllm-gpu-memory-training-serving-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Open LLMs and GPUs: A Practical Map for Memory, Training, and Serving Costs",
+      "description": "An engineer-friendly guide to understanding how open LLM model size maps to GPU memory, hardware choices, and cost trade-offs for both training and inference.",
+      "wordCount": 1214,
+      "titleTokens": [
+        "a",
+        "and",
+        "costs",
+        "for",
+        "gpus",
+        "llms",
+        "map",
+        "memory",
+        "open",
+        "practical",
+        "serving",
+        "training"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/openwiki-codebase-documentation-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/openwiki-codebase-documentation-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "OpenWiki for Codebases: Documentation Your Agents Can Maintain",
+      "description": "A practical rollout guide for LangChain OpenWiki, covering repository mutations, deterministic safeguards, CI permissions, review gates, and evaluation.",
+      "wordCount": 2239,
+      "titleTokens": [
+        "agents",
+        "can",
+        "codebases",
+        "documentation",
+        "for",
+        "maintain",
+        "openwiki",
+        "your"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/optimizing-claude-code-skills-for-token-efficiency.mdx",
+      "oldUrl": "https://restato.github.io/blog/optimizing-claude-code-skills-for-token-efficiency/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Optimizing Claude Code Skills for Token Efficiency",
+      "description": "Cut my skill token usage by 80% by switching from prompt-heavy to script-based approach.",
+      "wordCount": 450,
+      "titleTokens": [
+        "claude",
+        "code",
+        "efficiency",
+        "for",
+        "optimizing",
+        "skills",
+        "token"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/parallel-claude-code-sessions-with-git-worktree.mdx",
+      "oldUrl": "https://restato.github.io/blog/parallel-claude-code-sessions-with-git-worktree/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Running Multiple Claude Code Sessions Without Conflicts",
+      "description": "Set up Git worktree and custom skills to run parallel Claude sessions on the same project.",
+      "wordCount": 581,
+      "titleTokens": [
+        "claude",
+        "code",
+        "conflicts",
+        "multiple",
+        "running",
+        "sessions",
+        "without"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/post-standard.mdx",
+      "oldUrl": "https://restato.github.io/blog/post-standard/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "글쓰기의 표준 형식",
+      "description": "블로그 글을 작성할 때 사용하는 표준 형식과 마크다운 문법에 대해 알아봅니다.",
+      "wordCount": 158,
+      "titleTokens": [
+        "글쓰기의",
+        "표준",
+        "형식"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/posttraining-explained-for-developers.mdx",
+      "oldUrl": "https://restato.github.io/blog/posttraining-explained-for-developers/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Post-Training for LLMs: A Simple, Practical Guide for Developers",
+      "description": "An easy-to-understand guide to post-training with equations, code, charts, and workflow diagrams for real-world engineering teams.",
+      "wordCount": 636,
+      "titleTokens": [
+        "a",
+        "developers",
+        "for",
+        "guide",
+        "llms",
+        "post",
+        "practical",
+        "simple",
+        "training"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/quotes-collection.mdx",
+      "oldUrl": "https://restato.github.io/blog/quotes-collection/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "명언 모음",
+      "description": "개발자와 창작자들을 위한 영감을 주는 명언들을 모았습니다.",
+      "wordCount": 197,
+      "titleTokens": [
+        "명언",
+        "모음"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/replacing-command-palette-with-inline-search.mdx",
+      "oldUrl": "https://restato.github.io/blog/replacing-command-palette-with-inline-search/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Replacing Command Palette with Inline Search",
+      "description": "Switched from a modal dialog to an expandable search bar in the header. Less clicks, better UX.",
+      "wordCount": 296,
+      "titleTokens": [
+        "command",
+        "inline",
+        "palette",
+        "replacing",
+        "search",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/safer-blog-publishing-with-prs.mdx",
+      "oldUrl": "https://restato.github.io/blog/safer-blog-publishing-with-prs/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Safer Blog Publishing with PRs",
+      "description": "Switched my blog deploy script from direct push to PR-based workflow.",
+      "wordCount": 290,
+      "titleTokens": [
+        "blog",
+        "prs",
+        "publishing",
+        "safer",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/safer-git-workflow-with-pr.mdx",
+      "oldUrl": "https://restato.github.io/blog/safer-git-workflow-with-pr/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Making My Git Workflow Safer with PRs",
+      "description": "Updated my git-sync command to create branches and PRs instead of pushing to main.",
+      "wordCount": 337,
+      "titleTokens": [
+        "git",
+        "making",
+        "my",
+        "prs",
+        "safer",
+        "with",
+        "workflow"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/saving-tokens-with-script-based-claude-code-skills.mdx",
+      "oldUrl": "https://restato.github.io/blog/saving-tokens-with-script-based-claude-code-skills/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Saving Tokens with Script-Based Claude Code Skills",
+      "description": "Switched my Claude Code skills from prompt-heavy to script-based. Huge token savings.",
+      "wordCount": 444,
+      "titleTokens": [
+        "based",
+        "claude",
+        "code",
+        "saving",
+        "script",
+        "skills",
+        "tokens",
+        "with"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/ui-ux-pro-max-skill-guide.mdx",
+      "oldUrl": "https://restato.github.io/blog/ui-ux-pro-max-skill-guide/",
+      "language": "en",
+      "translationKey": null,
+      "title": "UI UX Pro Max: Why AI Needs Design Taste, Not Just Code Generation",
+      "description": "A practical guide to the UI UX Pro Max skill, why it matters, how its design-system workflow works, and how to use it to get better interfaces from AI.",
+      "wordCount": 1444,
+      "titleTokens": [
+        "ai",
+        "code",
+        "design",
+        "generation",
+        "just",
+        "max",
+        "needs",
+        "not",
+        "pro",
+        "taste",
+        "ui",
+        "ux",
+        "why"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/welcome-to-jekyll.mdx",
+      "oldUrl": "https://restato.github.io/blog/welcome-to-jekyll/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "Jekyll 시작하기",
+      "description": "Jekyll 블로그 시스템과 정적 사이트 생성기에 대한 소개입니다.",
+      "wordCount": 75,
+      "titleTokens": [
+        "jekyll",
+        "시작하기"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/who-is-on-first.mdx",
+      "oldUrl": "https://restato.github.io/blog/who-is-on-first/",
+      "language": "ko",
+      "translationKey": null,
+      "title": "Who's on First - 클래식 코미디",
+      "description": "Abbott과 Costello의 전설적인 야구 코미디 'Who's on First'에 대한 이야기",
+      "wordCount": 161,
+      "titleTokens": [
+        "first",
+        "on",
+        "s",
+        "who",
+        "코미디",
+        "클래식"
+      ]
+    },
+    {
+      "sourcePath": "src/content/blog/why-640-beat-768-in-yolo-training.mdx",
+      "oldUrl": "https://restato.github.io/blog/why-640-beat-768-in-yolo-training/",
+      "language": "en",
+      "translationKey": null,
+      "title": "Why 640 Beat 768 in My YOLO Training",
+      "description": "Higher resolution should mean better detection, right? Not always.",
+      "wordCount": 361,
+      "titleTokens": [
+        "640",
+        "768",
+        "beat",
+        "in",
+        "my",
+        "training",
+        "why",
+        "yolo"
+      ]
+    }
+  ]
+}
