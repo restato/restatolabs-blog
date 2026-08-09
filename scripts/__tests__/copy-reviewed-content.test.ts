@@ -15,6 +15,17 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 
+import {
+  CopyTransactionError,
+  commitPlannedFiles,
+  nodeFileSystem,
+} from '../lib/copy-transaction.mjs';
+import {
+  CONDITIONAL_OUTPUT_FIELDS,
+  OUTPUT_FIELD_ORDER,
+  isOfficialSourceRemote,
+} from '../lib/reviewed-content.mjs';
+
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 const copyCli = join(repositoryRoot, 'scripts', 'copy-reviewed-content.mjs');
 
@@ -415,33 +426,90 @@ describe('copy-reviewed-content selection', () => {
 });
 
 describe('copy-reviewed-content schema agreement', () => {
-  /**
-   * Zod strips an unknown key instead of reporting it, so a field the copier
-   * writes but the collection schema does not declare would vanish between the
-   * copy and the build with nothing failing. This pins the two together.
-   */
-  it('writes only frontmatter the live content collection declares', () => {
+  /** The frontmatter keys `src/content/config.ts` declares, in source order. */
+  function declaredSchemaFields(): string[] {
     const config = readFileSync(join(repositoryRoot, 'src/content/config.ts'), 'utf8');
     const schema = /schema:\s*z\.object\(\{([\s\S]*?)\n\s*\}\)/u.exec(config);
     expect(schema).not.toBeNull();
 
-    const declared = [...schema![1].matchAll(/^\s{4}([A-Za-z][A-Za-z0-9_]*):/gmu)].map(match => match[1]);
+    return [...schema![1].matchAll(/^\s{4}([A-Za-z][A-Za-z0-9_]*):/gmu)].map(match => match[1]);
+  }
 
-    expect(declared).toEqual(
-      expect.arrayContaining([
-        'title',
-        'description',
-        'date',
-        'tags',
-        'image',
-        'lang',
-        'translationKey',
-        'draft',
-        'editorialStatus',
-        'sourceCommit',
-        'maintenanceStatus',
-      ]),
+  /**
+   * Zod strips an unknown key instead of reporting it, so a field the copier
+   * writes but the collection schema does not declare would vanish between the
+   * copy and the build with nothing failing. The reverse is just as bad: a
+   * schema field the copier never writes is a required field no copied document
+   * would carry. The two sets are therefore compared exactly, not by
+   * containment.
+   */
+  it('writes exactly the frontmatter the live content collection declares', () => {
+    expect([...declaredSchemaFields()].sort()).toEqual([...OUTPUT_FIELD_ORDER].sort());
+  });
+
+  it('treats only image and translationKey as fields a document may omit', () => {
+    expect([...CONDITIONAL_OUTPUT_FIELDS].sort()).toEqual(['image', 'translationKey']);
+
+    // Every other declared field is written to every document, which the
+    // exact-bytes tests below depend on.
+    const always = OUTPUT_FIELD_ORDER.filter(field => !CONDITIONAL_OUTPUT_FIELDS.includes(field));
+    const scenario = createScenario();
+    copySummary(scenario);
+    const contents = readFileSync(
+      join(scenario.destination, 'src/content/blog/en/edge-cache-invalidation-playbook.mdx'),
+      'utf8',
     );
+    const frontmatter = /^---\n([\s\S]*?)\n---\n/u.exec(contents)![1];
+    const written = [...frontmatter.matchAll(/^([A-Za-z][A-Za-z0-9_]*):/gmu)].map(match => match[1]);
+
+    expect(written).toEqual(always);
+  });
+
+  /**
+   * A drift guard is only a guard if it fails on drift, so the comparison is
+   * exercised against a schema that gained a field and one that lost a field.
+   */
+  it('fails when the schema and the copier disagree in either direction', () => {
+    const declared = declaredSchemaFields();
+
+    expect([...declared, 'author'].sort()).not.toEqual([...OUTPUT_FIELD_ORDER].sort());
+    expect(declared.filter(field => field !== 'lang').sort()).not.toEqual(
+      [...OUTPUT_FIELD_ORDER].sort(),
+    );
+  });
+});
+
+describe('copy-reviewed-content source remote spellings', () => {
+  it.each([
+    'https://github.com/restato/restato.github.io.git',
+    'https://github.com/restato/restato.github.io',
+    'https://GitHub.com/restato/restato.github.io.git',
+    'git@github.com:restato/restato.github.io.git',
+    'git@github.com:restato/restato.github.io',
+    'ssh://git@github.com/restato/restato.github.io.git',
+  ])('accepts %s', (remote) => {
+    expect(isOfficialSourceRemote(remote)).toBe(true);
+  });
+
+  it.each([
+    ['a local file transport', 'file:///tmp/restato/restato.github.io'],
+    ['a bare path', '/tmp/restato/restato.github.io'],
+    ['an unencrypted transport', 'http://github.com/restato/restato.github.io.git'],
+    ['the anonymous git transport', 'git://github.com/restato/restato.github.io.git'],
+    ['an unrelated transport', 'ftp://github.com/restato/restato.github.io.git'],
+    ['a token in the URL', 'https://user:ghp_examplesecret@github.com/restato/restato.github.io.git'],
+    ['a username in the URL', 'https://user@github.com/restato/restato.github.io.git'],
+    ['a query string', 'https://github.com/restato/restato.github.io.git?upload-pack=x'],
+    ['a fragment', 'https://github.com/restato/restato.github.io.git#main'],
+    ['a port', 'https://github.com:8443/restato/restato.github.io.git'],
+    ['a look-alike host', 'https://github.com.evil.example/restato/restato.github.io.git'],
+    ['a subdomain of the host', 'https://raw.github.com/restato/restato.github.io.git'],
+    ['a different owner', 'https://github.com/someone-else/restato.github.io.git'],
+    ['a deeper path', 'https://github.com/restato/restato.github.io/extra.git'],
+    ['a non-git SSH user', 'ssh://deploy@github.com/restato/restato.github.io.git'],
+    ['an empty remote', '   '],
+  ])('rejects %s', (_label, remote) => {
+    expect(isOfficialSourceRemote(remote)).toBe(false);
   });
 });
 
@@ -507,6 +575,61 @@ describe('copy-reviewed-content source identity', () => {
     expect(listFiles(scenario.destination)).toEqual([]);
   });
 
+  it('reports a rejected origin without echoing the remote or its credentials', () => {
+    const secret = 'ghp_examplesecrettoken0000000000000000';
+    const scenario = createScenario({
+      remote: `https://migration-bot:${secret}@github.com/restato/restato.github.io.git`,
+    });
+
+    const result = copy(scenario);
+    const output = `${result.stdout}${result.stderr}`;
+
+    expect(result.status).toBe(2);
+    expect(output).not.toContain(secret);
+    expect(output).not.toContain('migration-bot');
+    expect(output).not.toContain('@github.com');
+    expect(output).not.toContain('https://');
+    expect(result.stderr).toMatch(/restato\/restato\.github\.io/u);
+    expect(listFiles(scenario.destination)).toEqual([]);
+  });
+
+  it('reports a dirty source without naming what is dirty', () => {
+    const scenario = createScenario();
+    const sensitive = 'PRODUCTION_DEPLOY_KEY_do-not-share.txt';
+    writeFiles(scenario.source.directory, {
+      [sensitive]: 'a secret this tool must never read or name\n',
+      'notes/second-untracked-file.md': 'another one\n',
+    });
+
+    const result = copy(scenario);
+    const output = `${result.stdout}${result.stderr}`;
+
+    expect(result.status).toBe(2);
+    expect(output).not.toContain(sensitive);
+    expect(output).not.toContain('PRODUCTION');
+    expect(output).not.toContain('second-untracked-file');
+    expect(output).not.toContain('a secret this tool');
+    expect(result.stderr).toMatch(/not clean \(2 entries differ from HEAD\)/u);
+  });
+
+  it('names no absolute local path when the inventory cannot be read', () => {
+    const scenario = createScenario();
+    const missing = join(temporaryDirectory('restato-copy-missing-'), 'private', 'inventory.json');
+
+    const result = runCopy([
+      '--source',
+      scenario.source.directory,
+      '--inventory',
+      missing,
+      '--destination',
+      scenario.destination,
+    ]);
+
+    expect(result.status).toBe(2);
+    expect(`${result.stdout}${result.stderr}`).not.toContain(missing);
+    expect(result.stderr).toMatch(/--inventory could not be read \(ENOENT\)/u);
+  });
+
   it('refuses a source directory that is not a git repository', () => {
     const scenario = createScenario();
     const plain = temporaryDirectory('restato-copy-not-a-repo-');
@@ -559,6 +682,61 @@ maintenanceStatus: current
 
 한국어 본문.
 `);
+  });
+
+  it('adds the approved translation key when the source omits it', () => {
+    const scenario = createScenario({
+      files: {
+        ...SOURCE_FILES,
+        'src/content/blog/en/paired-guide.mdx': ENGLISH_POST.replace(
+          'translationKey: paired-guide\n',
+          '',
+        ),
+      },
+    });
+
+    const summary = copySummary(scenario);
+
+    expect(summary.documents.selected).toBe(3);
+    expect(
+      readFileSync(join(scenario.destination, 'src/content/blog/en/paired-guide.mdx'), 'utf8'),
+    ).toContain('translationKey: paired-guide\n');
+  });
+
+  it('refuses a source translation key the inventory approved no key for', () => {
+    const scenario = createScenario({
+      files: {
+        ...SOURCE_FILES,
+        'src/content/blog/legacy-cache-playbook.mdx': LEGACY_POST.replace(
+          'tags: ["cloudflare", "caching"]',
+          'tags: ["cloudflare", "caching"]\ntranslationKey: edge-cache-invalidation-playbook',
+        ),
+      },
+    });
+
+    const result = copy(scenario);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/translationKey/u);
+    expect(listFiles(scenario.destination)).toEqual([]);
+  });
+
+  it('refuses a source translation key that is explicitly empty', () => {
+    const scenario = createScenario({
+      files: {
+        ...SOURCE_FILES,
+        'src/content/blog/en/paired-guide.mdx': ENGLISH_POST.replace(
+          'translationKey: paired-guide',
+          'translationKey:',
+        ),
+      },
+    });
+
+    const result = copy(scenario);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/translationKey/u);
+    expect(listFiles(scenario.destination)).toEqual([]);
   });
 
   it('omits a translation key the inventory did not approve', () => {
@@ -798,6 +976,27 @@ describe('copy-reviewed-content destination safety', () => {
     expect(lstatSync(join(scenario.destination, 'src/content/blog/en')).isSymbolicLink()).toBe(true);
   });
 
+  /**
+   * The failure this reproduces: `src/content/blog/ko` exists as a regular
+   * file, planning did not look at intermediate components, and the run wrote
+   * every English document before `mkdir` failed on the Korean one.
+   */
+  it('refuses an intermediate destination component that is a regular file', () => {
+    const scenario = createScenario();
+    mkdirSync(join(scenario.destination, 'src/content/blog'), { recursive: true });
+    writeFileSync(join(scenario.destination, 'src/content/blog/ko'), 'not a directory\n', 'utf8');
+
+    const result = copy(scenario);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/is not a directory/u);
+    expect(listFiles(scenario.destination)).toEqual(['src/content/blog/ko']);
+    expect(readFileSync(join(scenario.destination, 'src/content/blog/ko'), 'utf8')).toBe(
+      'not a directory\n',
+    );
+    expect(existsSync(join(scenario.destination, 'src/content/blog/en'))).toBe(false);
+  });
+
   it('refuses two keep entries that claim one destination', () => {
     const scenario = createScenario({
       entries: commit =>
@@ -864,6 +1063,108 @@ describe('copy-reviewed-content destination safety', () => {
     expect(result.stdout).not.toContain(scenario.source.directory);
     expect(result.stdout).not.toContain(scenario.destination);
     expect(result.stdout).not.toContain(tmpdir());
+  });
+});
+
+describe('reviewed copy transaction', () => {
+  const planned = (path: string, body: string) => ({
+    path,
+    status: 'created',
+    contents: Buffer.from(body, 'utf8'),
+  });
+
+  /**
+   * Planning cannot rule out a full disk or a revoked permission, so the write
+   * stage is made to fail on demand and the tree is checked afterwards. A
+   * partial migration is worse than none: the next run cannot tell the
+   * half-written documents from reviewed ones.
+   */
+  it('removes every file and directory it created when a later write fails', () => {
+    const root = temporaryDirectory('restato-copy-rollback-');
+    mkdirSync(join(root, 'public/images/blog'), { recursive: true });
+    writeFileSync(join(root, 'public/images/blog/kept.svg'), 'pre-existing\n', 'utf8');
+
+    const files = [
+      planned('public/images/blog/first.svg', 'first\n'),
+      planned('src/content/blog/en/one.mdx', 'one\n'),
+      planned('src/content/blog/ko/two.mdx', 'two\n'),
+    ];
+
+    let written = 0;
+    const failing = {
+      ...nodeFileSystem,
+      writeFile: (path: string, contents: Buffer) => {
+        written += 1;
+        if (written === 3) {
+          throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+        }
+
+        nodeFileSystem.writeFile(path, contents);
+      },
+    };
+
+    let thrown: unknown;
+    try {
+      commitPlannedFiles({ root, files, fileSystem: failing });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(CopyTransactionError);
+    const failure = thrown as CopyTransactionError;
+    expect(failure.removed).toBe(true);
+    expect(failure.message).toContain('src/content/blog/ko/two.mdx');
+    expect(failure.message).toContain('ENOSPC');
+    expect(failure.message).not.toContain(root);
+    expect(failure.message).not.toContain('no space left on device');
+
+    // Only the pre-existing asset survives: both written files, and every
+    // directory this run created for them, are gone.
+    expect(listFiles(root)).toEqual(['public/images/blog/kept.svg']);
+    expect(existsSync(join(root, 'src'))).toBe(false);
+    expect(existsSync(join(root, 'public/images/blog'))).toBe(true);
+  });
+
+  it('keeps a directory it did not create, even when it is left empty', () => {
+    const root = temporaryDirectory('restato-copy-rollback-kept-');
+    mkdirSync(join(root, 'src/content/blog/en'), { recursive: true });
+
+    const failing = {
+      ...nodeFileSystem,
+      writeFile: () => {
+        throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+      },
+    };
+
+    expect(() =>
+      commitPlannedFiles({
+        root,
+        files: [planned('src/content/blog/en/one.mdx', 'one\n')],
+        fileSystem: failing,
+      })).toThrow(CopyTransactionError);
+
+    expect(existsSync(join(root, 'src/content/blog/en'))).toBe(true);
+    expect(listFiles(root)).toEqual([]);
+  });
+
+  it('writes every planned file and skips the unchanged ones', () => {
+    const root = temporaryDirectory('restato-copy-commit-');
+    const result = commitPlannedFiles({
+      root,
+      files: [
+        planned('src/content/blog/en/one.mdx', 'one\n'),
+        { path: 'src/content/blog/ko/two.mdx', status: 'unchanged', contents: Buffer.from('two\n') },
+      ],
+    });
+
+    expect(result.createdFiles).toEqual(['src/content/blog/en/one.mdx']);
+    expect(result.createdDirectories).toEqual([
+      'src',
+      'src/content',
+      'src/content/blog',
+      'src/content/blog/en',
+    ]);
+    expect(listFiles(root)).toEqual(['src/content/blog/en/one.mdx']);
   });
 });
 

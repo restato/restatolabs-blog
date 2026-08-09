@@ -56,6 +56,13 @@ export const OUTPUT_FIELD_ORDER = [
 ];
 
 /**
+ * The two output fields a document may legitimately not carry: an article
+ * without a lead image, and an article with no approved translation. Every
+ * other field in {@link OUTPUT_FIELD_ORDER} is written to every document.
+ */
+export const CONDITIONAL_OUTPUT_FIELDS = ['image', 'translationKey'];
+
+/**
  * The frontmatter keys a source document may carry. Anything else would be
  * dropped by the live `src/content/config.ts` schema, which is a silent content
  * change, so it stops the copy instead.
@@ -99,41 +106,69 @@ export class ReviewedContentError extends Error {
   }
 }
 
+/** `owner/repository`, with the optional `.git` suffix removed. */
+const REMOTE_PATH = /^([A-Za-z0-9][A-Za-z0-9._-]*)\/([A-Za-z0-9][A-Za-z0-9._-]*?)(?:\.git)?$/u;
+
+/** `git@host:owner/repo` — the only SCP spelling GitHub publishes. */
+const SCP_REMOTE = /^git@([A-Za-z0-9.-]+):(.+)$/u;
+
 /**
- * A remote URL reduced to `host/owner/repository`, so the several spellings of
- * one repository compare equal and a look-alike host does not.
+ * A remote reduced to `host/owner/repository`, or null when the spelling is not
+ * one this tool trusts.
+ *
+ * Only two transports are accepted: plain HTTPS and Git over SSH. `file://`,
+ * `git://`, `ftp://` and bare `http://` are refused because none of them is a
+ * spelling of the published repository — a local path or an unauthenticated
+ * transport would let a tree nobody reviewed answer to the official name.
+ * Credentials, a query string and a fragment are refused for the same reason,
+ * and because carrying them forward is how a token ends up in a log.
+ *
+ * The caller never learns which spelling was rejected, only that it was.
  *
  * @param {string} remote
  * @returns {string | null}
  */
 export function normalizeRemote(remote) {
   const trimmed = remote.trim();
-  if (trimmed === '') return null;
+  if (trimmed === '' || CONTROL_CHARACTERS.test(trimmed)) return null;
 
-  const scp = /^(?:[^@/]+@)?([^:/]+):(.+)$/u.exec(trimmed);
-  let host;
-  let path;
+  const scp = SCP_REMOTE.exec(trimmed);
+  if (scp && !trimmed.includes('://')) {
+    return readRemotePath(scp[1].toLowerCase(), scp[2]);
+  }
 
-  if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(trimmed)) {
-    let url;
-    try {
-      url = new URL(trimmed);
-    } catch {
-      return null;
-    }
-    host = url.hostname.toLowerCase();
-    path = url.pathname;
-  } else if (scp && !trimmed.includes('://')) {
-    host = scp[1].replace(/^[^@]*@/u, '').toLowerCase();
-    path = scp[2];
+  let url;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (url.search !== '' || url.hash !== '') return null;
+  if (trimmed.includes('?') || trimmed.includes('#')) return null;
+  if (url.port !== '') return null;
+  if (url.password !== '') return null;
+
+  // `ssh://` addresses GitHub only as the `git` user, which is a transport
+  // detail rather than a credential. HTTPS carries no userinfo at all: a
+  // token there would be a secret this tool must never read, hold or echo.
+  if (url.protocol === 'ssh:') {
+    if (url.username !== 'git') return null;
+  } else if (url.protocol === 'https:') {
+    if (url.username !== '') return null;
   } else {
     return null;
   }
 
-  const normalizedPath = path.replace(/^\/+/u, '').replace(/\/+$/u, '').replace(/\.git$/u, '');
-  if (normalizedPath === '') return null;
+  return readRemotePath(url.hostname.toLowerCase(), url.pathname.replace(/^\/+/u, ''));
+}
 
-  return `${host}/${normalizedPath}`;
+/** @param {string} host @param {string} path */
+function readRemotePath(host, path) {
+  const match = REMOTE_PATH.exec(path);
+  if (!match) return null;
+
+  return `${host}/${match[1]}/${match[2]}`;
 }
 
 /** Whether a remote addresses the official old blog. */
@@ -480,12 +515,15 @@ export function buildDocument({ entry, destination, text, sourceCommit }) {
     );
   }
 
+  // An absent key is normalized to the approved one; a key that is *present*
+  // and disagrees is an editorial conflict. `??` cannot tell those apart —
+  // `translationKey:` with no value parses to null, which is a statement — so
+  // presence is read from the own property, not from the value.
   const approvedKey = entry.translationKey ?? null;
-  const sourceKey = data.translationKey ?? null;
-  if (sourceKey !== approvedKey) {
+  if (Object.hasOwn(data, 'translationKey') && data.translationKey !== approvedKey) {
     report(
-      `frontmatter "translationKey" is ${JSON.stringify(sourceKey)} but the inventory approved `
-        + `${JSON.stringify(approvedKey)}`,
+      `frontmatter "translationKey" is ${JSON.stringify(data.translationKey)} but the inventory `
+        + `approved ${JSON.stringify(approvedKey)}`,
     );
   }
 

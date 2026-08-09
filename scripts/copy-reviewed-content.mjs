@@ -20,10 +20,11 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, sep } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CopyTransactionError, commitPlannedFiles } from './lib/copy-transaction.mjs';
 import {
   MigrationInventoryError,
   compareCodePoints,
@@ -95,7 +96,8 @@ function parseOptions(argv) {
     const name = separator === -1 ? argument : argument.slice(0, separator);
     const key = names[/** @type {keyof typeof names} */ (name)];
 
-    if (key === undefined) fail(EXIT_USAGE, `unknown option ${argument}\n${USAGE}`);
+    // Only the option name is echoed: the value may be a path or a secret.
+    if (key === undefined) fail(EXIT_USAGE, `unknown option ${name}\n${USAGE}`);
 
     if (separator !== -1) {
       options[key] = argument.slice(separator + 1);
@@ -121,7 +123,7 @@ function parseOptions(argv) {
 function git(directory, args) {
   const result = spawnSync('git', ['-C', directory, ...args], { maxBuffer: 256 * 1024 * 1024 });
 
-  if (result.error) fail(EXIT_USAGE, `could not run git: ${result.error.message}`);
+  if (result.error) fail(EXIT_USAGE, `git could not be run (${errorCode(result.error)})`);
 
   return {
     status: result.status ?? -1,
@@ -153,50 +155,64 @@ function gitText(directory, args) {
 function resolveSourceRepository(source) {
   let resolved;
   try {
-    if (!statSync(source).isDirectory()) fail(EXIT_USAGE, `--source ${source} is not a directory`);
+    if (!statSync(source).isDirectory()) fail(EXIT_USAGE, '--source is not a directory');
     resolved = realpathSync(source);
   } catch {
-    return fail(EXIT_USAGE, `--source ${source} is not a readable directory`);
+    return fail(EXIT_USAGE, '--source is not a readable directory');
   }
 
   const toplevel = gitText(resolved, ['rev-parse', '--show-toplevel']);
-  if (toplevel.status !== 0) fail(EXIT_USAGE, `--source ${source} is not a git repository`);
+  if (toplevel.status !== 0) fail(EXIT_USAGE, '--source is not a git repository');
 
   const root = realpathSync(toplevel.text.trim());
-  if (root !== resolved) {
-    fail(EXIT_USAGE, `--source ${source} is not a git repository root (its root is ${root})`);
-  }
+  if (root !== resolved) fail(EXIT_USAGE, '--source is not a git repository root');
 
   const remote = gitText(root, ['remote', 'get-url', 'origin']);
   if (remote.status !== 0) {
-    fail(EXIT_USAGE, `--source ${source} has no "origin" remote to identify it by`);
+    fail(EXIT_USAGE, '--source has no "origin" remote to identify it by');
   }
 
+  // The rejected spelling is deliberately not echoed. A remote may carry a
+  // token, and a message is the easiest place for one to end up in a log.
   if (!isOfficialSourceRemote(remote.text)) {
     fail(
       EXIT_USAGE,
-      `--source ${source} has origin ${remote.text.trim()}, `
-        + `but reviewed content may only be copied from ${OFFICIAL_SOURCE_REPOSITORY}`,
+      `--source origin does not identify ${OFFICIAL_SOURCE_REPOSITORY} over HTTPS or Git SSH; `
+        + 'reviewed content may only be copied from the official repository',
     );
   }
 
   const status = gitText(root, ['status', '--porcelain', '--untracked-files=all']);
-  if (status.status !== 0) fail(EXIT_USAGE, `could not read the status of --source ${source}`);
-  if (status.text.trim() !== '') {
+  if (status.status !== 0) fail(EXIT_USAGE, '--source status could not be read');
+
+  const dirty = status.text.split('\n').filter(line => line.trim() !== '').length;
+  if (dirty > 0) {
+    // The count, never the names: an untracked filename in a private checkout
+    // is itself information this tool has no business republishing.
     fail(
       EXIT_USAGE,
-      `--source ${source} is not clean, so its working tree is not the reviewed commit:\n`
-        + status.text.trimEnd(),
+      `--source is not clean (${dirty} entr${dirty === 1 ? 'y' : 'ies'} differ from HEAD), `
+        + 'so its working tree is not the reviewed commit',
     );
   }
 
   const head = gitText(root, ['rev-parse', 'HEAD']);
-  if (head.status !== 0) fail(EXIT_USAGE, `could not read HEAD of --source ${source}`);
+  if (head.status !== 0) fail(EXIT_USAGE, '--source HEAD could not be read');
 
   return { root, head: head.text.trim() };
 }
 
+/** The error code of a failure, with nothing else from it. */
+function errorCode(error) {
+  const code = /** @type {{code?: unknown}} */ (error)?.code;
+
+  return typeof code === 'string' ? code : 'unknown error';
+}
+
 /**
+ * Reads the inventory. Failures name the option rather than the path, because
+ * an absolute path identifies the operator's machine and belongs in no log.
+ *
  * @param {string} path
  * @returns {Record<string, unknown>}
  */
@@ -205,18 +221,18 @@ function readJsonObject(path) {
   try {
     text = readFileSync(path, 'utf8');
   } catch (error) {
-    return fail(EXIT_USAGE, `cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    return fail(EXIT_USAGE, `--inventory could not be read (${errorCode(error)})`);
   }
 
   let parsed;
   try {
     parsed = JSON.parse(text);
-  } catch (error) {
-    return fail(EXIT_USAGE, `cannot parse ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  } catch {
+    return fail(EXIT_USAGE, '--inventory does not hold valid JSON');
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return fail(EXIT_USAGE, `${path} must hold a JSON object`);
+    return fail(EXIT_USAGE, '--inventory must hold a JSON object');
   }
 
   return parsed;
@@ -261,9 +277,16 @@ function decodeDocument(buffer) {
 /**
  * Every reason a destination path cannot be written to.
  *
- * A symbolic link anywhere on the path is refused rather than followed: a
- * linked directory would place reviewed content outside the destination
- * repository entirely, which no later check would notice.
+ * Each existing component is inspected, not just the last one. A symbolic link
+ * anywhere on the path is refused rather than followed, because a linked
+ * directory would place reviewed content outside the destination repository
+ * entirely. An existing component that is not a directory is refused for a
+ * plainer reason: `mkdir` would fail on it *during* the write, after earlier
+ * documents had already landed. Both belong in planning, where a refusal costs
+ * nothing.
+ *
+ * `lstat` rather than `existsSync`, because `existsSync` follows the link it is
+ * asked about and answers false for a broken one.
  *
  * @param {string} destinationRoot
  * @param {string} path repository-relative
@@ -274,20 +297,31 @@ function destinationIssues(destinationRoot, path) {
   const segments = path.split('/');
 
   let current = destinationRoot;
-  for (const segment of segments) {
+  for (const [index, segment] of segments.entries()) {
     current = join(current, segment);
-    if (!existsSync(current)) break;
 
-    const stats = lstatSync(current);
-    if (stats.isSymbolicLink()) {
-      issues.push(`${path}: ${current.slice(destinationRoot.length + 1)} is a symbolic link`);
-      return issues;
+    let stats;
+    try {
+      stats = lstatSync(current);
+    } catch {
+      // Nothing exists here, so nothing below it exists either.
+      break;
     }
-  }
 
-  const absolute = join(destinationRoot, ...segments);
-  if (existsSync(absolute) && !lstatSync(absolute).isFile()) {
-    issues.push(`${path}: destination exists and is not a regular file`);
+    const component = current.slice(destinationRoot.length + 1);
+
+    if (stats.isSymbolicLink()) {
+      issues.push(`${path}: ${component} is a symbolic link`);
+      break;
+    }
+
+    const isLast = index === segments.length - 1;
+    if (isLast ? !stats.isFile() : !stats.isDirectory()) {
+      issues.push(
+        `${path}: ${component} exists and is not a ${isLast ? 'regular file' : 'directory'}`,
+      );
+      break;
+    }
   }
 
   return issues;
@@ -334,19 +368,19 @@ function main() {
   let destinationRoot;
   try {
     if (!statSync(options.destination).isDirectory()) {
-      fail(EXIT_USAGE, `--destination ${options.destination} is not a directory`);
+      fail(EXIT_USAGE, '--destination is not a directory');
     }
     destinationRoot = realpathSync(options.destination);
   } catch {
-    return fail(EXIT_USAGE, `--destination ${options.destination} is not a readable directory`);
+    return fail(EXIT_USAGE, '--destination is not a readable directory');
   }
 
   const inventoryDocument = readJsonObject(options.inventory);
   if (!Array.isArray(inventoryDocument.entries)) {
-    fail(EXIT_USAGE, `${options.inventory} must hold an "entries" array`);
+    fail(EXIT_USAGE, '--inventory must hold an "entries" array');
   }
   if (!isFullCommitSha(inventoryDocument.sourceCommit)) {
-    fail(EXIT_USAGE, `${options.inventory} must record a full 40-character lowercase "sourceCommit"`);
+    fail(EXIT_USAGE, '--inventory must record a full 40-character lowercase "sourceCommit"');
   }
 
   const sourceCommit = /** @type {string} */ (inventoryDocument.sourceCommit);
@@ -360,7 +394,7 @@ function main() {
   if (source.head !== sourceCommit) {
     fail(
       EXIT_USAGE,
-      `--source HEAD is ${source.head} but ${options.inventory} was reviewed against ${sourceCommit}; `
+      `--source HEAD is ${source.head} but --inventory was reviewed against ${sourceCommit}; `
         + 'check out the reviewed commit in an isolated worktree before copying',
     );
   }
@@ -384,7 +418,7 @@ function main() {
     }
   });
 
-  if (issues.length > 0) failWithIssues(`${options.inventory} is not a usable migration inventory`, issues);
+  if (issues.length > 0) failWithIssues('--inventory is not a usable migration inventory', issues);
 
   const selected = selectApprovedKeepEntries(entries, issue => issues.push(issue));
   if (issues.length > 0) failWithIssues('the editorial gate rejected the selection', issues);
@@ -478,12 +512,14 @@ function main() {
   if (issues.length > 0) failWithIssues('the destination cannot receive the reviewed copy', issues);
 
   if (!options.dryRun) {
-    for (const file of files) {
-      if (file.status === 'unchanged') continue;
+    try {
+      commitPlannedFiles({ root: destinationRoot, files });
+    } catch (error) {
+      if (!(error instanceof CopyTransactionError)) {
+        fail(EXIT_CONTENT, `the reviewed copy could not be written (${errorCode(error)})`);
+      }
 
-      const absolute = join(destinationRoot, ...file.path.split('/'));
-      mkdirSync(dirname(absolute), { recursive: true });
-      writeFileSync(absolute, file.contents);
+      fail(EXIT_CONTENT, error.message);
     }
   }
 
