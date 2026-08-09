@@ -21,10 +21,15 @@
   --shell-max: 75rem;
   --measure-en: 46rem;
   --measure-ko: 42rem;
+  --reading-measure: var(--measure-en);
   --gutter: 1.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
   --tap-size: 2.75rem;
+}
+
+:root:lang(ko) {
+  --reading-measure: var(--measure-ko);
 }
 
 :root[data-theme='dark'] {
@@ -135,11 +140,11 @@ a:hover {
 /* A page that is only prose centres its reading column instead of stranding it
    against the left edge of a wide screen. */
 .shell--reading {
-  max-width: calc(var(--measure-en) + 2 * var(--gutter));
+  max-width: calc(var(--reading-measure) + 2 * var(--gutter));
 }
 
 .measure {
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
 }
 
 .skip-link {
@@ -274,7 +279,7 @@ main {
 
 .lede {
   margin: 1rem 0 0;
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
   color: var(--color-text-muted);
   font-size: 1.125rem;
   line-height: 1.6;
@@ -303,7 +308,7 @@ main {
 /* ----------------------------------------------------------------- prose -- */
 
 .prose {
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
 }
 
 .prose > * + * {
@@ -483,7 +488,7 @@ main {
 }
 
 .notice {
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
   padding: 1.25rem;
   border: 1px solid var(--color-border);
   border-inline-start: 3px solid var(--color-border);
@@ -563,7 +568,7 @@ main {
 
 .footer-identity {
   margin: 0;
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
   color: var(--color-text-muted);
 }
 
@@ -642,7 +647,7 @@ main {
 
 .consent__text {
   margin: 0;
-  max-width: var(--measure-en);
+  max-width: var(--reading-measure);
   font-size: 0.9375rem;
 }
 
