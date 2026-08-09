@@ -416,9 +416,13 @@ function inspectPage(origin, path, response, expectedCommit) {
       issues.push(`${label}: structured data declares @context ${JSON.stringify(document?.['@context'] ?? null)}`);
     }
 
-    // Rules that apply to any document that makes the claim, and to no document
-    // that does not: a static `WebSite` has no author and is not asked for one.
-    if (typeof document?.url === 'string' && canonical !== null && document.url !== canonical) {
+    // A BlogPosting identifies this page, so its URL must be the canonical.
+    // Organization and WebSite documents identify site-wide entities and may
+    // correctly keep the production root URL on every page that embeds them.
+    if (document?.['@type'] === 'BlogPosting'
+      && typeof document.url === 'string'
+      && canonical !== null
+      && document.url !== canonical) {
       issues.push(`${label}: structured data claims url ${JSON.stringify(document.url)}, not the canonical ${canonical}`);
     }
     if (typeof document?.inLanguage === 'string' && document.inLanguage !== expectedLang) {

@@ -714,6 +714,23 @@ describe('structured data on the live page', () => {
     expect((await issuesOf(origin)).join('\n')).toMatch(/elsewhere|url/iu);
   });
 
+  it('allows an Organization document to identify the site root on an article page', async () => {
+    const origin = await startSite({
+      pages: {
+        '/example/': {
+          jsonLd: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: 'Restato Labs',
+            url: 'https://blog.restatolabs.com/',
+          }),
+        },
+      },
+    });
+
+    expect(await issuesOf(origin)).toEqual([]);
+  });
+
   it('requires a declared inLanguage to match the page language', async () => {
     const origin = await startSite({
       pages: { '/ko/example/': { jsonLd: schema({ url: 'ORIGIN/ko/example/', inLanguage: 'en' }) } },
