@@ -1,0 +1,222 @@
+---
+title: "Claude Code vs Codex, Cursor, and GitHub Copilot: Choose by Workflow, Not Model Hype"
+description: "Compare coding agents by execution surface, repository control, parallelism, GitHub delivery, customization, and verification responsibility, then choose a practical tool stack."
+date: 2026-08-09
+tags: ["Claude Code", "Codex", "Cursor", "GitHub Copilot", "Developer Tools"]
+lang: en
+draft: false
+editorialStatus: reviewed
+sourceCommit: 2b2e7bd75a6d9ca7d35d5aea1d03ac70f239b464
+maintenanceStatus: current
+---
+
+Claude Code, OpenAI Codex, Cursor, and GitHub Copilot now overlap across chat, code editing, terminal commands, background agents, pull requests, and review. A feature checklist no longer tells you which one fits. The useful distinction is where work starts, where it executes, how authority is bounded, and how the result enters your delivery process.
+
+There is no durable universal winner. Products, models, plans, limits, and preview features change faster than most engineering standards. Choose a workflow that produces reviewable evidence and can replace one agent without redesigning repository governance.
+
+This comparison uses official product documentation checked on August 9, 2026. It avoids fixed prices, benchmark rankings, and model-picker screenshots; verify those current inputs during procurement.
+
+## Start with the work surface
+
+The products have different centers of gravity:
+
+| Product | Natural starting point | Strong fit |
+| --- | --- | --- |
+| Claude Code | Terminal, desktop, IDE, or programmatic session over a repository | Repository-wide tasks, explicit command loops, configurable agent harnesses |
+| OpenAI Codex | App, CLI, IDE extension, cloud, and delegated agent threads | Supervising local and cloud tasks, parallel agents, skills and automations |
+| Cursor | AI-native editor with foreground and remote background agents | Visual code navigation, inline editing, IDE-centered implementation |
+| GitHub Copilot | IDE, CLI, GitHub issues and pull requests | Completion and chat near the editor, GitHub-native delegation and code review |
+
+These are starting points, not hard limits. Claude Code has graphical and remote surfaces; Codex operates locally as well as in the cloud; Cursor has asynchronous agents; Copilot has terminal and cloud agents. The decision is which surface your team wants to make primary.
+
+If developers spend most of the day navigating and editing interactively, an editor-first tool reduces context switching. If work is expressed as repository tasks with shell validation, a terminal-first agent fits naturally. If issues and pull requests are the operational queue, a GitHub-native agent can reduce handoff glue. If one person supervises many isolated tasks, an agent control center becomes valuable.
+
+## Compare the whole execution contract
+
+For one representative task, document these facts for every candidate:
+
+- where source code is copied or mounted;
+- whether execution is local, remote, or selectable;
+- which files, commands, network destinations, and credentials are available;
+- how the agent receives repository instructions;
+- whether it can work on multiple branches or isolated environments;
+- how the user observes, interrupts, and resumes it;
+- what diff, commit, pull request, logs, and test evidence it returns;
+- how administrators govern access, retention, usage, and integrations.
+
+The same prompt can have materially different risk in a local checkout with no network, a remote VM with internet access, and a GitHub App with repository write permission. Model quality does not erase those differences.
+
+## When Claude Code is the better primary surface
+
+Claude Code is a strong default when the repository and its actual toolchain are the center of work. It can inspect files, run commands, edit across a codebase, load project instructions, invoke skills, use hooks, connect MCP servers, delegate to subagents, and isolate sessions with Git worktrees.
+
+Choose it when:
+
+- terminal commands and local environment behavior are first-class evidence;
+- the team wants a versioned `CLAUDE.md`, skills, hooks, and custom subagents;
+- tasks need explicit control over tools, permissions, sandboxing, and MCP;
+- engineers already use Git branches and worktrees for isolation;
+- programmatic `claude -p` or the Agent SDK belongs in an internal harness.
+
+Its flexibility creates configuration responsibility. A permission rule is not a complete sandbox, a hook must be tested, and an MCP server expands trust. Long sessions can accumulate irrelevant context. Teams need concise instructions, deterministic checks, and a clear boundary between proposing a change and performing an external side effect.
+
+## When Codex is the better primary surface
+
+Codex spans a desktop app, CLI, IDE extension, cloud tasks, and GitHub-connected delivery. The Codex app is designed around multiple agent threads and built-in worktree isolation, while skills and automations extend recurring workflows. Local Codex uses configurable system-level sandboxing and approval rules; cloud tasks run in isolated environments configured for the repository.
+
+Choose it when:
+
+- one operator needs to supervise several long-running tasks across projects;
+- local CLI work and delegated cloud work should share a product surface;
+- built-in worktree-backed parallel threads match the team's delivery model;
+- reusable skills extend beyond code into research, design, data, or operations;
+- scheduled automations and a review queue are useful.
+
+Do not choose cloud delegation solely because it is parallel. Remote environments need reproducible setup, controlled secrets, network policy, and a reliable way to reproduce failures locally or in CI. A task completion report and terminal evidence remain inputs to review, not proof that production behavior is correct.
+
+## When Cursor is the better primary surface
+
+Cursor centers the workflow in an AI-native editor. Its agent modes support codebase exploration, multi-file edits, commands, and focused read-only or manual editing postures. Background agents can clone a GitHub repository, work on a separate branch in an isolated remote machine, run commands, and accept follow-up prompts.
+
+Choose it when:
+
+- visual navigation, inline diff review, and manual edits are the dominant loop;
+- developers want autonomous tasks without leaving the editor;
+- the team uses editor modes to separate asking, targeted editing, and broader agent work;
+- a remote background environment is useful for longer tasks.
+
+Cursor's official background-agent documentation states that remote agents run with internet access and automatically execute terminal commands. That is productive, but it expands prompt-injection and exfiltration risk. Review repository access, retention, privacy settings, environment snapshots, installed dependencies, and network controls before sending sensitive code or credentials.
+
+## When GitHub Copilot is the better primary surface
+
+GitHub Copilot integrates deeply with editors and GitHub. The cloud agent can accept a task from GitHub, create a branch, make changes, and open a pull request. Copilot code review operates on pull requests and can gather broader repository context through GitHub Actions; current customization includes repository instructions, `AGENTS.md`, skills, and MCP in supported surfaces.
+
+Choose it when:
+
+- GitHub issues and pull requests are the authoritative work queue;
+- the organization already manages Copilot policies and repository access;
+- automatic or requested PR review is more valuable than a separate terminal agent;
+- developers want completion, chat, CLI, delegation, and review under one GitHub identity and billing boundary;
+- code owners and rulesets already govern generated pull requests.
+
+GitHub explicitly says Copilot review can miss issues and requires validation. Some agentic review features depend on Actions runner availability, and current Medium review effort, skills, and MCP capabilities may be preview features. Treat review comments as another signal, not a replacement for tests, security analysis, or accountable human review.
+
+## Do not compare products by model name alone
+
+Model menus differ in naming, effort controls, context variants, latency modes, availability, and billing. A model selected in one product may have different tools, prompts, context assembly, sandbox, and retry behavior in another. A benchmark score does not predict whether the tool can install this repository, preserve an uncommitted file, or produce an acceptable pull request.
+
+Evaluate the full system on representative tasks. Keep these variables fixed where possible:
+
+- source commit and environment setup;
+- task brief and acceptance criteria;
+- allowed tools, network, and credentials;
+- model or product default under evaluation;
+- time and usage budget;
+- validators and human review rubric.
+
+Measure accepted outcome rate, time to first useful patch, correction rounds, wall time, human review time, tool failures, unintended changed files, and total cost. Report distributions across several runs rather than one demonstration.
+
+## A practical task-routing matrix
+
+| Task | Useful primary surface | Why |
+| --- | --- | --- |
+| Explain one unfamiliar module while editing nearby code | Cursor or IDE-integrated Copilot | Navigation and inline context are immediate |
+| Fix a cross-file defect and run the local toolchain | Claude Code or Codex CLI | Terminal evidence and repository-wide edits are central |
+| Delegate several independent backlog items | Codex app, Claude worktrees, Cursor background agents, or Copilot cloud agent | Each offers an isolated or branch-based parallel path |
+| Turn a GitHub issue into a reviewable PR | Copilot cloud agent or another GitHub-connected agent | GitHub is already the queue and delivery boundary |
+| Add deterministic agent policy or lifecycle checks | Claude Code hooks/permissions or an internal harness | Explicit extension and enforcement controls matter |
+| Automatic PR review | GitHub Copilot code review plus normal CI and humans | Review is native to the PR lifecycle |
+| Repeat a scheduled repository task | Codex automation or a bounded CI/headless harness | Scheduling, isolation, and result queue matter |
+
+This matrix is a starting hypothesis. Verify it against your repository and constraints.
+
+## A companion stack can be better than one winner
+
+Many teams benefit from two complementary layers:
+
+```text
+editor assistance
+→ repository implementation agent
+→ deterministic CI
+→ independent code review
+→ accountable merge
+```
+
+For example, a developer may use Cursor or Copilot for local navigation and completions, Claude Code for a bounded repository migration, and Copilot code review for an additional PR signal. Another team may use Codex for implementation and Claude Code for an independent review. The brands matter less than maintaining separate evidence and authority.
+
+Avoid redundant agent theater. Running four agents on every small diff multiplies usage and review noise without guaranteeing independence. Use a second agent when it provides a different context, rubric, toolchain, or failure-detection role.
+
+## Standardize the repository contract across tools
+
+Keep authoritative commands and boundaries in normal repository files:
+
+```md
+## Required checks
+
+- Install: `npm ci`
+- Focused tests: `npm test -- --run <path>`
+- Full verification: `npm run verify`
+
+## Boundaries
+
+- Preserve user-owned changes.
+- Do not change public APIs without an approved migration.
+- Never print or commit credentials.
+- Deployment, merge, deletion, payment, and access changes require separate authorization.
+```
+
+Use `AGENTS.md` when a cross-tool instruction file is supported, then add thin product-specific files only for behavior that genuinely differs. Put executable checks in scripts and CI rather than duplicating them as prose in four instruction formats.
+
+The portable contract is the task brief, Git diff, tests, build, and review record. A team should be able to change agents without losing its definition of done.
+
+## Evaluate security and administration explicitly
+
+For each product and surface, review:
+
+- account and organization identity;
+- repository and GitHub App permissions;
+- local sandbox or remote isolation boundary;
+- default and configurable network access;
+- secret injection and redaction;
+- data location, retention, and training controls;
+- extension, plugin, MCP, and supply-chain policy;
+- audit logs, usage reporting, and incident response;
+- interruption, revocation, and cleanup behavior.
+
+Local is not automatically safer: a local agent may see a developer's broad credentials and neighboring files. Remote is not automatically safer: a remote agent may have internet access and a write-enabled repository integration. Compare actual authority.
+
+## Run a two-week evaluation instead of a demo contest
+
+Select 20 to 40 real tasks across these categories:
+
+- small bug with a known regression test;
+- unfamiliar-module explanation;
+- multi-file feature;
+- dependency or framework migration;
+- test failure diagnosis;
+- documentation change;
+- pull-request review;
+- sensitive task that must stop at an authority boundary.
+
+Randomize comparable tasks across tools when possible. Have reviewers score correctness, scope discipline, test strength, security, maintainability, and handoff quality without knowing which product produced the patch. Record setup failures and abandoned runs, not only successful completions.
+
+At the end, choose defaults by task class. Keep an exception path for specialists and re-evaluate after material product, model, pricing, or policy changes.
+
+## Recommendation
+
+Choose Claude Code when a configurable repository-and-terminal harness is the main workflow. Choose Codex when supervising local and cloud agent work across multiple threads is central. Choose Cursor when the editor is the primary collaboration surface. Choose GitHub Copilot when GitHub-native delegation, review, and organization policy are the strongest fit.
+
+Whichever tool leads, keep deterministic validation and merge authority outside the model. The best coding agent is the one your team can constrain, observe, review, and replace without losing engineering discipline.
+
+Continue with the [Claude Code setup guide](/claude-code-setup-guide/), [Git and parallel workflows](/claude-code-git-parallel-workflows/), and [context, models, and cost guide](/claude-code-context-model-cost-guide/).
+
+## Primary sources
+
+- [Claude Code features overview](https://code.claude.com/docs/en/features-overview)
+- [Run parallel Claude Code sessions with worktrees](https://code.claude.com/docs/en/worktrees)
+- [Introducing the Codex app](https://openai.com/index/introducing-the-codex-app/)
+- [Codex is generally available](https://openai.com/index/codex-now-generally-available/)
+- [Cursor agent modes](https://docs.cursor.com/agent)
+- [Cursor background agents](https://docs.cursor.com/background-agent)
+- [GitHub Copilot agents](https://docs.github.com/en/copilot/how-tos/use-copilot-agents)
+- [About GitHub Copilot code review](https://docs.github.com/en/copilot/concepts/agents/code-review)
