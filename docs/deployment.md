@@ -10,8 +10,8 @@ path and query string.
 
 - Pages project: `restatolabs-blog`
 - Production branch: `master`
-- Verified production commit: `12fbaa7c86a40c63da90d91b9f9cf1bc244696d9`
-- Production deployment ID: `c070ffe3-b4e8-4d62-bb08-3df38060b495`
+- Initial verified application commit: `12fbaa7c86a40c63da90d91b9f9cf1bc244696d9`
+- Initial verified application deployment ID: `c070ffe3-b4e8-4d62-bb08-3df38060b495`
 - Live verification: 63 direct-200 routes and 63 sitemap URLs passed
 - Production domain: DNS, TLS and Pages association active
 - `restatolabs-blog.pages.dev`: 301 redirect active with path and query preservation
