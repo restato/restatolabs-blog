@@ -185,6 +185,7 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
   gap: 0.5rem 1.5rem;
   padding-block: 0.75rem;
 }
@@ -211,6 +212,7 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
   gap: 0.25rem 1rem;
 }
 
@@ -489,8 +491,9 @@ main {
 }
 
 .article-toc--mobile summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  width: 100%;
   min-height: var(--tap-size);
   padding-inline: 1rem;
   color: var(--color-text);
@@ -550,7 +553,17 @@ main {
   font-weight: 700;
 }
 
-@media (min-width: 70rem) {
+@media (max-width: 63.99rem) {
+  .article-layout--with-toc {
+    display: block;
+  }
+
+  .article-toc--desktop {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
   .article-shell--with-toc {
     max-width: calc(var(--reading-measure) + 17rem + 2 * var(--gutter));
   }

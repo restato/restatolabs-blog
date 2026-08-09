@@ -173,6 +173,7 @@ test('marks the current article section without hiding static links', async ({ p
 });
 
 test('uses editorial display type and technical body type', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(routes.bilingual.en);
   const fonts = await page.evaluate(() => ({
     title: getComputedStyle(document.querySelector('.page-title')!).fontFamily,
@@ -195,4 +196,71 @@ test('never creates page-level horizontal overflow', async ({ page }) => {
 
     expect(overflow).toBeLessThanOrEqual(1);
   }
+});
+
+test('theme choice survives navigation without changing analytics consent', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /theme/iu }).click();
+  const preference = await page.locator('html').getAttribute('data-theme-preference');
+
+  expect(preference).toBe('light');
+  await page.goto('/ko/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-preference', preference!);
+  expect(await page.evaluate(() => localStorage.getItem('restatolabs.analytics-consent'))).toBeNull();
+  expect(await page.locator('html').getAttribute('data-analytics-consent')).toBeNull();
+});
+
+test('reflows at 200 percent without page-level horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.goto(routes.bilingual.ko);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+  expect(await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(1);
+});
+
+test('keeps static table of contents links when JavaScript is unavailable', async ({ browser }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 1000 },
+  });
+  const page = await context.newPage();
+  await page.goto(routes.bilingual.en);
+
+  const targets = await page.locator('.article-toc--desktop a[data-toc-link]')
+    .evaluateAll(elements => elements.map(element => {
+      const href = element.getAttribute('href') ?? '';
+      let id: string | null = null;
+
+      try {
+        id = href.startsWith('#') ? decodeURIComponent(href.slice(1)) : null;
+      } catch {
+        id = null;
+      }
+
+      return {
+        href,
+        targetName: id === null ? null : document.getElementById(id)?.tagName ?? null,
+      };
+    }));
+
+  expect(targets.filter(target => target.targetName === 'H2').length).toBeGreaterThanOrEqual(4);
+  expect(targets.every(target => target.href.startsWith('#') && target.targetName !== null)).toBe(true);
+
+  await context.close();
+});
+
+test('switches long-article navigation at the 64rem rail breakpoint', async ({ page }) => {
+  await page.setViewportSize({ width: 1023, height: 900 });
+  await page.goto(routes.bilingual.en);
+  await expect(page.locator('.article-toc--mobile')).toBeVisible();
+  await expect(page.locator('.article-toc--desktop')).toBeHidden();
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(page.locator('.article-toc--mobile')).toBeHidden();
+  await expect(page.locator('.article-toc--desktop')).toBeVisible();
+  expect(await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(1);
 });

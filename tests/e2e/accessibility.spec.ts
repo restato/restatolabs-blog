@@ -26,21 +26,28 @@ const AUDITED = [
 
 test.describe('automated audit', () => {
   for (const { path, label } of AUDITED) {
-    test(`${label} has no detectable WCAG A or AA violation`, async ({ page }) => {
-      await page.goto(path);
+    for (const theme of ['light', 'dark'] as const) {
+      test(`${label} has no detectable WCAG A or AA violation in ${theme} theme`, async ({ page }) => {
+        await page.addInitScript(preference => {
+          localStorage.setItem('restatolabs.theme', preference);
+        }, theme);
+        await page.goto(path);
+        await expect(page.locator('html')).toHaveAttribute('data-theme-preference', theme);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze();
 
-      // Reported with the rule and the offending markup, so a failure is
-      // actionable rather than a bare count.
-      expect(results.violations.map(violation => ({
-        id: violation.id,
-        impact: violation.impact,
-        nodes: violation.nodes.map(node => node.html),
-      }))).toEqual([]);
-    });
+        // Reported with the rule and the offending markup, so a failure is
+        // actionable rather than a bare count.
+        expect(results.violations.map(violation => ({
+          id: violation.id,
+          impact: violation.impact,
+          nodes: violation.nodes.map(node => node.html),
+        }))).toEqual([]);
+      });
+    }
   }
 
   test('the consent banner is auditable while it is actually open', async ({ page }) => {
@@ -130,6 +137,40 @@ test.describe('keyboard navigation', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('a.skip-link')).toBeFocused();
     await expect(page.locator('a.skip-link')).toHaveText(/본문/u);
+  });
+
+  test('reaches the theme switcher with a visible keyboard focus indicator', async ({ page }) => {
+    await page.goto('/');
+    const switcher = page.locator('[data-theme-switcher]');
+
+    for (let step = 0; step < 16; step += 1) {
+      await page.keyboard.press('Tab');
+      if (await switcher.evaluate(element => element === document.activeElement)) break;
+    }
+
+    await expect(switcher).toBeFocused();
+    await expect(switcher).toHaveAccessibleName(/theme:/iu);
+    expect(await switcher.evaluate(element => {
+      const style = getComputedStyle(element);
+      return style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
+    })).toBe(true);
+  });
+
+  test('reaches the mobile article table of contents with visible focus', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(routes.bilingual.en);
+    const summary = page.locator('details.article-toc--mobile summary');
+
+    for (let step = 0; step < 20; step += 1) {
+      await page.keyboard.press('Tab');
+      if (await summary.evaluate(element => element === document.activeElement)) break;
+    }
+
+    await expect(summary).toBeFocused();
+    expect(await summary.evaluate(element => {
+      const style = getComputedStyle(element);
+      return style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
+    })).toBe(true);
   });
 });
 
