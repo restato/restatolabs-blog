@@ -94,7 +94,7 @@ export const TRUST_PAGES: readonly SitePage[] = [
 
 /** The pages the header offers, kept short so the masthead stays readable. */
 export const HEADER_PAGES: readonly SitePage[] = TRUST_PAGES.filter(
-  page => page.key === 'about' || page.key === 'editorial-policy',
+  page => page.key === 'about',
 );
 
 /** The trust page with this key, for pages that need to name one directly. */
