@@ -16,6 +16,7 @@ import { publishedRoutes, projectSiteRoutes } from '@/lib/blogSite';
 import {
   CONTACT_EMAIL,
   HOME_PAGE,
+  BLOG_TITLE,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   getStaticPageAlternates,
@@ -29,7 +30,7 @@ const articles = publishedRoutes(projectSiteRoutes(documents).en).sort(
   (left, right) => right.document.data.date.getTime() - left.document.data.date.getTime(),
 );
 
-const title = 'Restato Labs Engineering Blog';
+const title = BLOG_TITLE;
 const description = 'Practical software engineering notes from systems we build and operate, backed by primary sources we read and verify ourselves.';
 ---
 

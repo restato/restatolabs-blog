@@ -12,6 +12,7 @@ import { publishedRoutes, projectSiteRoutes } from '@/lib/blogSite';
 import {
   CONTACT_EMAIL,
   HOME_PAGE,
+  BLOG_TITLE,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   getStaticPageAlternates,
@@ -25,7 +26,7 @@ const articles = publishedRoutes(projectSiteRoutes(documents).ko).sort(
   (left, right) => right.document.data.date.getTime() - left.document.data.date.getTime(),
 );
 
-const title = 'Restato Labs 엔지니어링 블로그';
+const title = BLOG_TITLE;
 const description =
   '직접 만들고 운영한 시스템에서 얻은 실전 경험과, 직접 읽고 확인한 1차 자료를 바탕으로 '
   + '소프트웨어 엔지니어링 기록을 남깁니다.';

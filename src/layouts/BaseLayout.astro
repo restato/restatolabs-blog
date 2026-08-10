@@ -12,7 +12,7 @@
 import type { BlogAlternate, BlogLocale } from '@/lib/blogTranslations';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { DEPLOYMENT_COMMIT_META, getDeploymentCommit } from '@/lib/runtimeEnvironment';
-import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
+import { BLOG_TITLE, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import Analytics from '@/components/Analytics.astro';
 import ThemeController from '@/components/ThemeController.astro';
@@ -42,7 +42,7 @@ const {
 } = Astro.props;
 
 // A page that already names the publisher does not get it twice.
-const documentTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+const documentTitle = title.includes(BLOG_TITLE) ? title : `${title} · ${BLOG_TITLE}`;
 const canonical = absoluteUrl(pathname);
 const skipLabel = locale === 'ko' ? '본문으로 건너뛰기' : 'Skip to main content';
 
@@ -88,7 +88,7 @@ const deploymentCommit = getDeploymentCommit(
       )
     }
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:site_name" content={BLOG_TITLE} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />

@@ -9,7 +9,7 @@ import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { projectSiteRoutes, publishedRoutes } from '@/lib/blogSite';
 import { BLOG_ORIGIN, KOREAN_ROUTE_PREFIX } from '@/lib/blogTranslations';
-import { SITE_NAME } from '@/lib/publisher';
+import { BLOG_TITLE } from '@/lib/publisher';
 
 export const prerender = true;
 
@@ -21,7 +21,7 @@ export async function GET() {
   );
 
   return rss({
-    title: `${SITE_NAME} (한국어)`,
+    title: `${BLOG_TITLE} (한국어)`,
     description:
       'Restato Labs가 직접 만들고 운영한 빌드 파이프라인·배포·개발 도구 경험과, 직접 읽고 '
       + '확인한 1차 자료를 바탕으로 검토를 마친 소프트웨어 엔지니어링 글입니다.',
