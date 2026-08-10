@@ -235,6 +235,7 @@ function writeInto(directory: string, files: Record<string, string | Buffer>): v
  */
 function validSite(overrides: Record<string, string | Buffer> = {}): string {
   const directory = writeFixture({
+    '404.html': '<!doctype html><html lang="en"><head><title>Page not found</title><meta name="robots" content="noindex"><link rel="canonical" href="https://blog.restatolabs.com/404.html"></head><body><main><h1>Page not found</h1><a href="/">Home</a></main></body></html>',
     'index.html': pageHtml('/', { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}/` }] }),
     'ko/index.html': pageHtml('/ko/', { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}/ko/` }] }),
     'example/index.html': pageHtml('/example/'),
@@ -266,6 +267,18 @@ describe('release gate against a controlled rendered tree', () => {
     expect(report.summary.indexable).toBe(4);
     expect(report.summary.sitemapUrls).toBe(4);
     expect(report.summary.feedItems).toEqual({ '/rss.xml': 1, '/ko/rss.xml': 1 });
+    expect(readRenderedPages(validSite()).map(page => page.route)).not.toContain('/404.html');
+  });
+
+  it('requires a noindex Cloudflare Pages error document outside the published-page inventory', () => {
+    expect(issuesOf(validSite({ '404.html': '' }))).toMatch(/404\.html.*noindex/iu);
+    expect(issuesOf(validSite({
+      '404.html': '<!doctype html><html lang="en"><head><title>Page not found</title></head><body><h1>Page not found</h1></body></html>',
+    }))).toMatch(/404\.html.*noindex/iu);
+
+    const report = inspectDist(validSite(), FIXTURE_GATE_OPTIONS);
+    expect(report.summary.pages).toBe(4);
+    expect(report.summary.sitemapUrls).toBe(4);
   });
 
   it('rejects a route outside /<slug>/ and /ko/<slug>/', () => {
@@ -417,7 +430,7 @@ describe('release gate against a controlled rendered tree', () => {
   });
 
   it('rejects a missing discovery file', () => {
-    expect(REQUIRED_OUTPUT_FILES).toEqual(['robots.txt', 'llms.txt', 'sitemap.xml', 'rss.xml', 'ko/rss.xml']);
+    expect(REQUIRED_OUTPUT_FILES).toEqual(['404.html', 'robots.txt', 'llms.txt', 'sitemap.xml', 'rss.xml', 'ko/rss.xml']);
 
     for (const required of REQUIRED_OUTPUT_FILES) {
       const directory = validSite();

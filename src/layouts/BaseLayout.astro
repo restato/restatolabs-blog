@@ -27,6 +27,7 @@ interface Props {
   alternates?: BlogAlternate[];
   jsonLd?: unknown[];
   ogType?: 'website' | 'article';
+  robots?: 'noindex';
 }
 
 const {
@@ -37,6 +38,7 @@ const {
   alternates = [],
   jsonLd = [],
   ogType = 'website',
+  robots,
 } = Astro.props;
 
 // A page that already names the publisher does not get it twice.
@@ -70,6 +72,7 @@ const deploymentCommit = getDeploymentCommit(
     <ThemeController />
     <title>{documentTitle}</title>
     <meta name="description" content={description} />
+    {robots && <meta name="robots" content={robots} />}
     <link rel="canonical" href={canonical} />
     {
       alternates.map(alternate => (
