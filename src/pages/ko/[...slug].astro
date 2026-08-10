@@ -25,7 +25,7 @@ const locale = 'ko' as const;
 
 const { route } = Astro.props;
 const { data } = route.document;
-const { Content } = await render(route.document);
+const { Content, headings } = await render(route.document);
 ---
 
 <MainLayout
@@ -56,6 +56,7 @@ const { Content } = await render(route.document);
     locale={locale}
     tags={data.tags}
     maintenanceStatus={data.maintenanceStatus}
+    headings={headings}
   >
     <Content />
   </BlogArticle>

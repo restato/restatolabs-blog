@@ -35,6 +35,9 @@ export const PRODUCTION_ORIGIN = 'https://blog.restatolabs.com';
 /** Where the sitemap is written, relative to the rendered output root. */
 export const SITEMAP_PATH = 'sitemap.xml';
 
+/** Cloudflare Pages' static error document, not a publishable content route. */
+export const ERROR_DOCUMENT_PATH = '404.html';
+
 /** The sitemaps protocol limit. A larger site needs an index, not a bigger file. */
 export const MAX_SITEMAP_URLS = 50_000;
 
@@ -143,6 +146,7 @@ export function readRenderedPages(distDirectory) {
 
       return { route: routeOf(relativePath), relativePath, html: readFileSync(path, 'utf8') };
     })
+    .filter(page => page.relativePath !== ERROR_DOCUMENT_PATH)
     .sort((left, right) => compareCodePoints(left.route, right.route));
 }
 

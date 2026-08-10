@@ -71,7 +71,36 @@ async function renderArticle(env: Record<string, unknown>, locale: 'en' | 'ko' =
   });
 }
 
+async function renderArticleWithH2Count(count: number) {
+  const headings = Array.from({ length: count }, (_, index) => ({
+    depth: 2,
+    slug: `section-${index + 1}`,
+    text: `Section ${index + 1}`,
+  }));
+
+  return container.renderToString(BlogArticle, {
+    props: { ...ARTICLE_PROPS, locale: 'en', env: DEFAULT_ENV, headings },
+    slots: {
+      default: headings
+        .map(heading => `<h2 id="${heading.slug}">${heading.text}</h2><p>Body text.</p>`)
+        .join(''),
+    },
+  });
+}
+
 describe('the default build', () => {
+  it('shows article navigation only from the fourth second-level heading', async () => {
+    const shortArticle = await renderArticleWithH2Count(3);
+    const longArticle = await renderArticleWithH2Count(4);
+
+    expect(shortArticle).not.toContain('article-shell--with-toc');
+    expect(shortArticle).not.toContain('article-toc--mobile');
+    expect(shortArticle).not.toContain('article-toc--desktop');
+    expect(longArticle).toContain('article-shell--with-toc');
+    expect(longArticle).toContain('article-toc--mobile');
+    expect(longArticle).toContain('article-toc--desktop');
+  });
+
   it('renders no analytics markup and requests no Google script', async () => {
     const html = await container.renderToString(Analytics, { props: { env: DEFAULT_ENV } });
 
@@ -86,6 +115,16 @@ describe('the default build', () => {
       expect(VENDOR_TOKENS.filter(token => html.includes(token))).toEqual([]);
       expect(html).not.toContain('data-ad-placement');
       expect(html).not.toContain('<ins');
+    }
+  });
+
+  it('keeps a localized human-review boundary even when advertising is absent', async () => {
+    for (const [locale, label] of [['en', 'Human review notice'], ['ko', '사람 검토 안내']] as const) {
+      const html = await renderArticle(DEFAULT_ENV, locale);
+
+      expect(html).toContain('data-review-notice');
+      expect(html).toContain(`aria-label="${label}"`);
+      expect(html).toMatch(new RegExp(`class="notice__label"[^>]*>${label}`, 'u'));
     }
   });
 

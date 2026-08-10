@@ -1,0 +1,29 @@
+---
+import PageShell from '@/components/ui/PageShell.astro';
+import MainLayout from '@/layouts/MainLayout.astro';
+
+const description = 'The requested page does not exist on the Restato Labs Blog.';
+---
+
+<MainLayout
+  title="Page not found"
+  description={description}
+  locale="en"
+  pathname="/404.html"
+  translationPath={null}
+  robots="noindex"
+>
+  <PageShell
+    eyebrow="404"
+    title="Page not found"
+    lede="The address may be incorrect, or the page may have moved."
+  >
+    <section class="prose">
+      <h2 class="section-title">Continue reading</h2>
+      <p>
+        Return to the <a href="/">English home page</a> or visit the
+        <a href="/ko/" hreflang="ko">Korean home page</a>.
+      </p>
+    </section>
+  </PageShell>
+</MainLayout>

@@ -15,6 +15,7 @@ import { DEPLOYMENT_COMMIT_META, getDeploymentCommit } from '@/lib/runtimeEnviro
 import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import Analytics from '@/components/Analytics.astro';
+import ThemeController from '@/components/ThemeController.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
   alternates?: BlogAlternate[];
   jsonLd?: unknown[];
   ogType?: 'website' | 'article';
+  robots?: 'noindex';
 }
 
 const {
@@ -36,6 +38,7 @@ const {
   alternates = [],
   jsonLd = [],
   ogType = 'website',
+  robots,
 } = Astro.props;
 
 // A page that already names the publisher does not get it twice.
@@ -62,12 +65,14 @@ const deploymentCommit = getDeploymentCommit(
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} data-locale={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeController />
     <title>{documentTitle}</title>
     <meta name="description" content={description} />
+    {robots && <meta name="robots" content={robots} />}
     <link rel="canonical" href={canonical} />
     {
       alternates.map(alternate => (

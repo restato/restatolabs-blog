@@ -1,0 +1,70 @@
+---
+import TocLinks from '@/components/TocLinks.astro';
+import type { ArticleTocItem } from '@/lib/articleToc';
+import type { BlogLocale } from '@/lib/blogTranslations';
+
+interface Props {
+  items: readonly ArticleTocItem[];
+  locale: BlogLocale;
+}
+
+const { items, locale } = Astro.props;
+const title = locale === 'ko' ? '이 글의 목차' : 'On this page';
+---
+
+<details class="article-toc article-toc--mobile">
+  <summary>{title}</summary>
+  <TocLinks items={items} />
+</details>
+
+<nav class="article-toc article-toc--desktop" aria-label={title}>
+  <p class="article-toc__title">{title}</p>
+  <TocLinks items={items} />
+</nav>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+
+  function decodedHash(link: HTMLAnchorElement): string | null {
+    if (!link.hash.startsWith('#')) return null;
+
+    try {
+      const id = decodeURIComponent(link.hash.slice(1));
+      return id === '' ? null : id;
+    } catch {
+      return null;
+    }
+  }
+
+  const headingIds = new Set(
+    links.map(decodedHash).filter((id): id is string => id !== null),
+  );
+  const headings = [...headingIds]
+    .map(id => document.getElementById(id))
+    .filter((heading): heading is HTMLElement => heading !== null);
+
+  function markCurrent(id: string): void {
+    for (const link of links) {
+      if (decodedHash(link) === id) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  if (headings.length > 0 && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      const current = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top)[0];
+
+      if (current !== undefined) markCurrent(current.target.id);
+    }, {
+      rootMargin: '0px 0px -70% 0px',
+      threshold: 0,
+    });
+
+    headings.forEach(heading => observer.observe(heading));
+  }
+</script>
