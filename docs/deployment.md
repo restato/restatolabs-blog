@@ -1,10 +1,21 @@
 # Deploying the Restato Labs blog
 
-This describes how the blog is built and how a release is proved. It is written
-for whoever performs the deployment; it does not perform it. **Nothing in this
-repository has been deployed yet**, no Cloudflare dashboard has been touched, no
-DNS record has been changed, and no account has been logged into. Every step in
-[Pending](#pending-nothing-below-has-been-done) is still outstanding.
+This describes how the blog is built and how a release is proved. The first
+production deployment was completed on 2026-08-09. Cloudflare Pages serves the
+`master` branch at `https://blog.restatolabs.com`, and the production
+`pages.dev` hostname redirects to that canonical origin while preserving the
+path and query string.
+
+## Current production status
+
+- Pages project: `restatolabs-blog`
+- Production branch: `master`
+- Initial verified application commit: `12fbaa7c86a40c63da90d91b9f9cf1bc244696d9`
+- Initial verified application deployment ID: `c070ffe3-b4e8-4d62-bb08-3df38060b495`
+- Live verification: 63 direct-200 routes and 63 sitemap URLs passed
+- Production domain: DNS, TLS and Pages association active
+- `restatolabs-blog.pages.dev`: 301 redirect active with path and query preservation
+- Preview environment: `PUBLIC_SITE_ENV=preview`, advertising disabled, no production-origin declaration
 
 ## Cloudflare Pages — Git integration settings
 
@@ -132,11 +143,11 @@ fails on:
   `/example/`, and a report that followed one would attest to a URL nobody
   checked;
 - a missing, duplicated or mismatched canonical or title, or a wrong `lang`;
-- structured data that is missing or unparseable, claims a `url` that is not the
-  page canonical, declares an `inLanguage` that contradicts the page, or names a
-  publisher other than Restato Labs — and a `BlogPosting` that does not name
-  Restato Labs as both author and publisher. Static types are held only to the
-  claims they actually make: a `WebSite` is never asked for an author;
+- structured data that is missing or unparseable, declares an `inLanguage` that
+  contradicts the page, or names a publisher other than Restato Labs — and a
+  `BlogPosting` whose `url` is not the page canonical or that does not name
+  Restato Labs as both author and publisher. Site-wide `Organization` and
+  `WebSite` documents may correctly identify the production root;
 - an alternate that is off-origin, unserved or not reciprocated;
 - a sitemap `loc` that is not a canonical on-origin URL (credentials, a query, a
   fragment, a relative path or a non-round-tripping spelling all fail), a
@@ -169,6 +180,35 @@ Two properties make it evidence rather than decoration:
 
 `artifacts/` is git-ignored; the file is evidence to attach, not to commit.
 
+## Readability redesign release checks
+
+Run this checklist on the Cloudflare preview before merge and repeat the
+production checks after the exact merged commit is deployed:
+
+- Confirm the system, light and dark theme states apply before first paint,
+  persist across English/Korean navigation, and do not change analytics consent.
+- At 1440px, confirm English article prose stays within 46rem and Korean prose
+  stays within 42rem. Home-page cards may use the wider 75rem editorial shell.
+- Confirm an article with four or more `h2` headings has a mobile disclosure
+  below 64rem and a desktop sticky rail from 64rem. A rendered three-heading
+  article must expose neither TOC variant nor the TOC layout modifier.
+- Inspect representative English and Korean home, short article, long article,
+  and trust page surfaces at 375px, 768px and 1440px in system/light/dark.
+- At actual browser zoom 200%, verify the header, article, code, tables and TOC
+  reflow without page-level horizontal scrolling. Complete one full Tab cycle
+  through the skip link, header links, theme control, mobile TOC, prose links,
+  footer links and consent buttons, with visible focus at every stop.
+- Confirm each preview page keeps its expected title, description, canonical,
+  `hreflang`, JSON-LD, robots and sitemap behavior. Preview traffic must not
+  carry production analytics or advertising configuration.
+- Before merge, require the GitHub `quality` check and Cloudflare preview to be
+  green. After merge, resolve the 40-character `origin/master` SHA, wait for the
+  Cloudflare production deployment that names that exact commit, and run
+  `scripts/verify-live.mjs` against `https://blog.restatolabs.com`.
+- Keep GA4, Google Search Console, Naver Search Advisor and AdSense console
+  status separate from source deployment. Never mark those account-side steps
+  complete without independently observed console evidence.
+
 ## Continuous integration
 
 `.github/workflows/quality.yml` provides the required check, job name `quality`.
@@ -178,15 +218,19 @@ nothing more, and it does not deploy. Live verification is deliberately not in
 CI: it needs a deployment to exist, and a check that silently passes when there
 is nothing to check is worse than no check.
 
-## Pending: nothing below has been done
+## Launch checklist
 
-- [ ] Log in to the Cloudflare dashboard and create the Pages project.
-- [ ] Connect `restato/restatolabs-blog` and set the settings above.
-- [ ] Configure production and preview environment variables separately.
-- [ ] Add the custom domain `blog.restatolabs.com` and complete DNS.
-- [ ] Confirm the first production deployment builds from `master`.
-- [ ] Run `scripts/verify-live.mjs` against the production origin and keep the report.
+- [x] Create the Cloudflare Pages project and connect `restato/restatolabs-blog`.
+- [x] Configure `master`, `npm run verify`, `dist` and Node 22.17.0.
+- [x] Configure production and preview environment variables separately.
+- [x] Associate `blog.restatolabs.com` through Pages and activate DNS and TLS.
+- [x] Redirect the production `pages.dev` hostname to the canonical domain.
+- [x] Verify the deployed `master` commit against the exact production origin.
 - [ ] Mark `quality` as a required status check on `master`.
+- [ ] Create and connect GA4, Google Search Console and Naver Search Advisor.
+- [ ] Complete the AdSense account-side site review and add only the issued
+  publisher and slot values after approval.
 
-Until every box above is ticked, this site is not deployed and no claim about
-its live behaviour has been verified.
+The unchecked items require repository-admin or external service-account work.
+They do not change the verified Cloudflare deployment status and must not be
+reported as completed until their respective consoles confirm them.

@@ -77,6 +77,18 @@ function adLoader(url = AD_LOADER_URL): string {
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 const verifyCli = join(repositoryRoot, 'scripts', 'verify-dist.mjs');
 
+/**
+ * Controlled fixtures model an unconfigured build, even when the test runner
+ * itself is executing inside a production deployment environment.
+ */
+const FIXTURE_GATE_OPTIONS = { deploymentCommit: null } as const;
+const FIXTURE_PROCESS_ENV = {
+  ...process.env,
+  PUBLIC_SITE_ENV: 'test',
+  CF_PAGES_COMMIT_SHA: '',
+  PUBLIC_DEPLOYMENT_COMMIT: '',
+};
+
 /** Inside `node_modules`, so the scratch output can never be staged. */
 const builtSite = join(repositoryRoot, 'node_modules/.astro-release-gate');
 
@@ -223,6 +235,7 @@ function writeInto(directory: string, files: Record<string, string | Buffer>): v
  */
 function validSite(overrides: Record<string, string | Buffer> = {}): string {
   const directory = writeFixture({
+    '404.html': '<!doctype html><html lang="en"><head><title>Page not found</title><meta name="robots" content="noindex"><link rel="canonical" href="https://blog.restatolabs.com/404.html"></head><body><main><h1>Page not found</h1><a href="/">Home</a></main></body></html>',
     'index.html': pageHtml('/', { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}/` }] }),
     'ko/index.html': pageHtml('/ko/', { jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Restato Labs', url: `${PRODUCTION_ORIGIN}/ko/` }] }),
     'example/index.html': pageHtml('/example/'),
@@ -242,18 +255,30 @@ function validSite(overrides: Record<string, string | Buffer> = {}): string {
 
 /** The gate's verdict on a site, as a single searchable string. */
 function issuesOf(directory: string): string {
-  return inspectDist(directory).issues.join('\n');
+  return inspectDist(directory, FIXTURE_GATE_OPTIONS).issues.join('\n');
 }
 
 describe('release gate against a controlled rendered tree', () => {
   it('accepts a complete, well-formed site', () => {
-    const report = inspectDist(validSite());
+    const report = inspectDist(validSite(), FIXTURE_GATE_OPTIONS);
 
     expect(report.issues).toEqual([]);
     expect(report.summary.pages).toBe(4);
     expect(report.summary.indexable).toBe(4);
     expect(report.summary.sitemapUrls).toBe(4);
     expect(report.summary.feedItems).toEqual({ '/rss.xml': 1, '/ko/rss.xml': 1 });
+    expect(readRenderedPages(validSite()).map(page => page.route)).not.toContain('/404.html');
+  });
+
+  it('requires a noindex Cloudflare Pages error document outside the published-page inventory', () => {
+    expect(issuesOf(validSite({ '404.html': '' }))).toMatch(/404\.html.*noindex/iu);
+    expect(issuesOf(validSite({
+      '404.html': '<!doctype html><html lang="en"><head><title>Page not found</title></head><body><h1>Page not found</h1></body></html>',
+    }))).toMatch(/404\.html.*noindex/iu);
+
+    const report = inspectDist(validSite(), FIXTURE_GATE_OPTIONS);
+    expect(report.summary.pages).toBe(4);
+    expect(report.summary.sitemapUrls).toBe(4);
   });
 
   it('rejects a route outside /<slug>/ and /ko/<slug>/', () => {
@@ -275,7 +300,7 @@ describe('release gate against a controlled rendered tree', () => {
     }
 
     // And the assertion the brief states directly: nothing forbidden survives.
-    const forbiddenRoutesInDist = inspectDist(validSite()).summary.forbiddenRoutes;
+    const forbiddenRoutesInDist = inspectDist(validSite(), FIXTURE_GATE_OPTIONS).summary.forbiddenRoutes;
     expect(forbiddenRoutesInDist).toEqual([]);
   });
 
@@ -405,7 +430,7 @@ describe('release gate against a controlled rendered tree', () => {
   });
 
   it('rejects a missing discovery file', () => {
-    expect(REQUIRED_OUTPUT_FILES).toEqual(['robots.txt', 'llms.txt', 'sitemap.xml', 'rss.xml', 'ko/rss.xml']);
+    expect(REQUIRED_OUTPUT_FILES).toEqual(['404.html', 'robots.txt', 'llms.txt', 'sitemap.xml', 'rss.xml', 'ko/rss.xml']);
 
     for (const required of REQUIRED_OUTPUT_FILES) {
       const directory = validSite();
@@ -587,13 +612,19 @@ describe('release gate against a controlled rendered tree', () => {
   it('throws and exits non-zero rather than reporting a defective site as clean', () => {
     const directory = validSite({ 'example/index.html': pageHtml('/example/', { canonical: null }) });
 
-    expect(() => verifyDist(directory)).toThrow(/example/u);
+    expect(() => verifyDist(directory, FIXTURE_GATE_OPTIONS)).toThrow(/example/u);
 
-    const failed = spawnSync(process.execPath, [verifyCli, directory], { encoding: 'utf8' });
+    const failed = spawnSync(process.execPath, [verifyCli, directory], {
+      encoding: 'utf8',
+      env: FIXTURE_PROCESS_ENV,
+    });
     expect(failed.status).not.toBe(0);
     expect(failed.stderr).toContain('/example/');
 
-    const passed = spawnSync(process.execPath, [verifyCli, validSite()], { encoding: 'utf8' });
+    const passed = spawnSync(process.execPath, [verifyCli, validSite()], {
+      encoding: 'utf8',
+      env: FIXTURE_PROCESS_ENV,
+    });
     expect(passed.status).toBe(0);
   });
 });
@@ -843,7 +874,10 @@ describe('release gate against configured vendor output', () => {
     : never;
 
   function issuesFor(markup: Record<string, string>, vendors: Expectation): string {
-    return inspectDist(siteWith(markup), { vendors }).issues.join('\n');
+    return inspectDist(siteWith(markup), {
+      vendors,
+      ...FIXTURE_GATE_OPTIONS,
+    }).issues.join('\n');
   }
 
   describe('analytics', () => {

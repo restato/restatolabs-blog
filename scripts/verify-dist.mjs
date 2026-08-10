@@ -37,6 +37,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  ERROR_DOCUMENT_PATH,
   PRODUCTION_ORIGIN,
   canonicalHrefs,
   canonicalIssue,
@@ -58,6 +59,7 @@ export const MAX_FILES = 20_000;
 
 /** The discovery surfaces a release must carry, relative to the output root. */
 export const REQUIRED_OUTPUT_FILES = [
+  ERROR_DOCUMENT_PATH,
   'robots.txt',
   'llms.txt',
   'sitemap.xml',
@@ -333,6 +335,41 @@ function emptySummary() {
     feedItems: Object.fromEntries(Object.keys(FEEDS).map(path => [path, 0])),
     forbiddenRoutes: [],
   };
+}
+
+/**
+ * Cloudflare Pages serves this top-level file for unknown routes with status
+ * 404. It is intentionally outside the content inventory and sitemap.
+ *
+ * @param {string} distDirectory
+ * @returns {string[]}
+ */
+function errorDocumentIssues(distDirectory) {
+  const path = join(distDirectory, ERROR_DOCUMENT_PATH);
+  if (!existsSync(path)) return [];
+
+  const html = readFileSync(path, 'utf8');
+  const issues = [];
+  const robots = readMetaElements(html)
+    .filter(meta => (meta.name ?? '').toLowerCase() === 'robots')
+    .map(meta => (meta.content ?? '').toLowerCase());
+  const titles = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/giu)];
+  const canonicals = canonicalHrefs(html);
+
+  if (!robots.some(value => value.split(',').map(token => token.trim()).includes('noindex'))) {
+    issues.push(`${ERROR_DOCUMENT_PATH} must declare robots noindex`);
+  }
+  if (titles.length !== 1 || titles[0][1].trim() === '') {
+    issues.push(`${ERROR_DOCUMENT_PATH} must declare one non-empty title`);
+  }
+  if (canonicals.length !== 1 || canonicals[0] !== `${PRODUCTION_ORIGIN}/404.html`) {
+    issues.push(`${ERROR_DOCUMENT_PATH} must declare canonical ${PRODUCTION_ORIGIN}/404.html`);
+  }
+  if (!/<main\b/iu.test(html) || !/<h1\b/iu.test(html)) {
+    issues.push(`${ERROR_DOCUMENT_PATH} must contain main and h1 landmarks`);
+  }
+
+  return issues;
 }
 
 /**
@@ -1099,6 +1136,8 @@ export function inspectDist(distDirectory, options = {}) {
       issues.push(`${required} is missing from the rendered output`);
     }
   }
+
+  issues.push(...errorDocumentIssues(distDirectory));
 
   // The sitemap's own rules decide which canonicals are usable and how a page is
   // dated, so the gate and the generator can never disagree about what the site

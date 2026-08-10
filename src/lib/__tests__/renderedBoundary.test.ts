@@ -47,6 +47,7 @@ interface Page {
 }
 
 let pages: Page[] = [];
+let errorDocumentHtml = '';
 
 /** Every static page this repository declares, in both languages. */
 const STATIC_ROUTES: readonly string[] = [HOME_PAGE, ...TRUST_PAGES]
@@ -99,7 +100,11 @@ beforeAll(() => {
     });
   }
 
-  pages = walk(outputDirectory).map((path) => {
+  const renderedFiles = walk(outputDirectory);
+  const errorDocument = renderedFiles.find(path => relative(outputDirectory, path) === '404.html');
+  errorDocumentHtml = errorDocument ? readFileSync(errorDocument, 'utf8') : '';
+
+  pages = renderedFiles.filter(path => path !== errorDocument).map((path) => {
     const route = `/${relative(outputDirectory, path).split(sep).slice(0, -1).join('/')}`;
 
     return {
@@ -114,6 +119,13 @@ afterAll(() => {
 });
 
 describe('rendered site boundary', () => {
+  it('builds a noindex Cloudflare Pages error document outside the content routes', () => {
+    expect(errorDocumentHtml).toContain('<meta name="robots" content="noindex"');
+    expect(errorDocumentHtml).toContain('rel="canonical" href="https://blog.restatolabs.com/404.html"');
+    expect(errorDocumentHtml).toContain('<main id="main"');
+    expect(errorDocumentHtml).toContain('<h1');
+  });
+
   it('builds every declared static page and every approved article, and nothing else', () => {
     // Equality in both directions, against a list derived from the checked-in
     // content rather than a count: a missing trust page fails, a copied article

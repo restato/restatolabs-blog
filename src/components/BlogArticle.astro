@@ -21,7 +21,13 @@
  */
 
 import AdSlot from '@/components/AdSlot.astro';
+import ArticleToc from '@/components/ArticleToc.astro';
 import { adsenseLoaderUrl, getArticleAdSlots } from '@/lib/adConfig';
+import {
+  buildArticleToc,
+  shouldShowArticleToc,
+  type ArticleHeading,
+} from '@/lib/articleToc';
 import type { BlogLocale } from '@/lib/blogTranslations';
 import { formatArticleDate, toDateAttribute } from '@/lib/format';
 import { CONTACT_EMAIL, SITE_NAME, pagePath, trustPage } from '@/lib/publisher';
@@ -33,6 +39,7 @@ interface Props {
   locale: BlogLocale;
   tags?: readonly string[];
   maintenanceStatus: 'current' | 'historical';
+  headings?: readonly ArticleHeading[];
   /** Injectable for tests; defaults to the build's own environment. */
   env?: Record<string, unknown>;
   origin?: URL | string;
@@ -45,6 +52,7 @@ const {
   locale,
   tags = [],
   maintenanceStatus,
+  headings = [],
   env = import.meta.env as unknown as Record<string, unknown>,
   origin,
 } = Astro.props;
@@ -54,6 +62,8 @@ const adOrigin = origin ?? Astro.site ?? undefined;
 /** Empty by default, so no loader and no unit is emitted. */
 const adSlots = getArticleAdSlots(env, adOrigin);
 const adClient = adSlots[0]?.client ?? null;
+const tocItems = buildArticleToc(headings);
+const showToc = shouldShowArticleToc(tocItems);
 
 const isKorean = locale === 'ko';
 const policyPath = pagePath(trustPage('editorial-policy'), locale);
@@ -62,6 +72,7 @@ const copy = isKorean
       publishedBy: '발행',
       published: '발행일',
       topics: '주제',
+      reviewLabel: '사람 검토 안내',
       maintenance: { current: '유지 관리 중', historical: '보존 기록' },
       note:
         '이 글은 발행 전에 사람이 검토했습니다. 사실과 다른 내용을 발견하셨다면 아래 주소로 알려 주세요. 확인 후 본문을 고치고 수정 사실을 남깁니다.',
@@ -71,6 +82,7 @@ const copy = isKorean
       publishedBy: 'Published by',
       published: 'Published',
       topics: 'Topics',
+      reviewLabel: 'Human review notice',
       maintenance: { current: 'Maintained', historical: 'Historical record' },
       note:
         'A person reviewed this article before it was published. If you find something wrong, write to us and we will correct the text and record that it was corrected.',
@@ -78,44 +90,53 @@ const copy = isKorean
     };
 ---
 
-<div class="shell shell--reading">
-  <article>
-    <header class="page-header">
-      <p class="eyebrow">{copy.maintenance[maintenanceStatus]}</p>
-      <h1 class="page-title">{title}</h1>
-      <p class="lede">{description}</p>
-      <p class="article-meta">
-        <span>{copy.publishedBy} {SITE_NAME}</span>
-        <span>
-          {copy.published}
-          <time datetime={toDateAttribute(date)}>{formatArticleDate(date, locale)}</time>
-        </span>
-      </p>
-      {
-        tags.length > 0 && (
-          <ul class="chip-list" aria-label={copy.topics}>
-            {tags.map(tag => <li class="chip">{tag}</li>)}
-          </ul>
-        )
-      }
-    </header>
+<div class:list={['shell', 'article-shell', { 'article-shell--with-toc': showToc }]}>
+  <div class:list={['article-layout', { 'article-layout--with-toc': showToc }]}>
+    {showToc && <ArticleToc items={tocItems} locale={locale} />}
 
-    <div class="prose page-body">
-      <slot />
-    </div>
+    <article class="article-main">
+      <header class="page-header">
+        <p class="eyebrow">{copy.maintenance[maintenanceStatus]}</p>
+        <h1 class="page-title">{title}</h1>
+        <p class="lede">{description}</p>
+        <p class="article-meta">
+          <span>{copy.publishedBy} {SITE_NAME}</span>
+          <span>
+            {copy.published}
+            <time datetime={toDateAttribute(date)}>{formatArticleDate(date, locale)}</time>
+          </span>
+        </p>
+        {
+          tags.length > 0 && (
+            <ul class="chip-list" aria-label={copy.topics}>
+              {tags.map(tag => <li class="chip">{tag}</li>)}
+            </ul>
+          )
+        }
+      </header>
 
-    <AdSlot placement="in-body" locale={locale} env={env} origin={adOrigin} />
+      <div class="prose page-body">
+        <slot />
+      </div>
 
-    <footer class="notice page-body">
-      <p>{copy.note}</p>
-      <p>
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> ·
-        <a href={policyPath}>{copy.policy}</a>
-      </p>
-    </footer>
+      <AdSlot placement="in-body" locale={locale} env={env} origin={adOrigin} />
 
-    <AdSlot placement="after-body" locale={locale} env={env} origin={adOrigin} />
-  </article>
+      <footer
+        class="notice review-notice page-body"
+        data-review-notice
+        aria-label={copy.reviewLabel}
+      >
+        <p class="notice__label">{copy.reviewLabel}</p>
+        <p>{copy.note}</p>
+        <p>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> ·
+          <a href={policyPath}>{copy.policy}</a>
+        </p>
+      </footer>
+
+      <AdSlot placement="after-body" locale={locale} env={env} origin={adOrigin} />
+    </article>
+  </div>
 
   {
     /* Once per page, never once per unit. `is:inline` so an unconfigured build

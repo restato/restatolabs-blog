@@ -230,7 +230,8 @@ test.describe('header utilities', () => {
 
     await trigger.click();
     await page.getByRole('menuitemradio', { name: 'System' }).click();
-    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', /^(light|dark)$/u);
     expect(await page.evaluate(() => localStorage.getItem('restatolabs.theme'))).toBe('system');
   });
 });

@@ -132,9 +132,14 @@ const languages = [
 </header>
 
 <script>
-  type ThemePreference = 'light' | 'dark' | 'system';
+  import {
+    THEME_STORAGE_KEY,
+    isThemePreference,
+    resolveTheme,
+    type ThemePreference,
+  } from '@/lib/theme';
 
-  const THEME_KEY = 'restatolabs.theme';
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
   const triggers = [...document.querySelectorAll<HTMLButtonElement>('.utility-trigger')];
 
   function closeMenu(trigger: HTMLButtonElement, restoreFocus = false): void {
@@ -163,26 +168,29 @@ const languages = [
 
   function storedTheme(): ThemePreference {
     try {
-      const value = window.localStorage.getItem(THEME_KEY);
-      return value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+      const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return isThemePreference(value) ? value : 'system';
     } catch {
       return 'system';
     }
   }
 
   function applyTheme(preference: ThemePreference): void {
-    if (preference === 'light' || preference === 'dark') {
-      document.documentElement.dataset.theme = preference;
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
+    const resolved = resolveTheme(preference, media.matches);
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themePreference = preference;
 
     for (const item of document.querySelectorAll<HTMLElement>('[data-theme-option]')) {
       item.setAttribute('aria-checked', item.dataset.themeOption === preference ? 'true' : 'false');
     }
+
+    document.dispatchEvent(new CustomEvent('themechange', {
+      detail: { preference, resolved },
+    }));
   }
 
-  applyTheme(storedTheme());
+  const initialTheme = document.documentElement.dataset.themePreference;
+  applyTheme(isThemePreference(initialTheme) ? initialTheme : storedTheme());
 
   for (const trigger of triggers) {
     trigger.addEventListener('click', () => {
@@ -201,7 +209,7 @@ const languages = [
     item.addEventListener('click', () => {
       const preference = item.dataset.themeOption as ThemePreference;
       try {
-        window.localStorage.setItem(THEME_KEY, preference);
+        window.localStorage.setItem(THEME_STORAGE_KEY, preference);
       } catch {
         // The visual choice still applies for this page when storage is unavailable.
       }
@@ -209,6 +217,10 @@ const languages = [
       closeMenu(document.getElementById('theme-menu-trigger') as HTMLButtonElement, true);
     });
   }
+
+  media.addEventListener('change', () => {
+    if (document.documentElement.dataset.themePreference === 'system') applyTheme('system');
+  });
 
   for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
     menu.addEventListener('keydown', (event) => {
