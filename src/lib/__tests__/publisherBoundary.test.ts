@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOG_ORIGIN } from '@/lib/blogTranslations';
 import {
   CONTACT_EMAIL,
+  HEADER_PAGES,
   HOME_PAGE,
   PUBLISHER,
   TRUST_PAGES,
@@ -218,6 +219,11 @@ const trustCoverage: Record<string, { en: RegExp[]; ko: RegExp[] }> = {
 };
 
 describe('publisher identity', () => {
+  it('keeps editorial policy in trust navigation but out of the masthead', () => {
+    expect(HEADER_PAGES.map(page => page.key)).toEqual(['about']);
+    expect(TRUST_PAGES.map(page => page.key)).toContain('editorial-policy');
+  });
+
   it('names Restato Labs, the public contact and the canonical origin', () => {
     expect(PUBLISHER).toMatchObject({
       '@type': 'Organization',

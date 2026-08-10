@@ -83,14 +83,44 @@ test.describe('keyboard navigation', () => {
     await page.goto('/');
 
     const reachable: string[] = [];
+    const controls: string[] = [];
     for (let step = 0; step < 12; step += 1) {
       await page.keyboard.press('Tab');
-      const href = await page.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
-      if (href !== null) reachable.push(href);
+      const active = await page.evaluate(() => ({
+        href: document.activeElement?.getAttribute('href') ?? null,
+        label: document.activeElement?.getAttribute('aria-label') ?? null,
+      }));
+      if (active.href !== null) reachable.push(active.href);
+      if (active.label !== null) controls.push(active.label);
     }
 
     expect(reachable).toContain('/about/');
-    expect(reachable).toContain('/ko/');
+    expect(controls).toContain('Change language');
+    expect(controls).toContain('Choose color theme');
+  });
+
+  test('opens and dismisses both utility menus from the keyboard', async ({ page }) => {
+    await page.goto('/');
+
+    for (const name of ['Change language', 'Choose color theme']) {
+      const trigger = page.getByRole('button', { name });
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await expect(trigger).toBeFocused();
+    }
+  });
+
+  test('keeps both utility controls at least 44 pixels square', async ({ page }) => {
+    await page.goto('/');
+
+    for (const name of ['Change language', 'Choose color theme']) {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test('keeps focus visible wherever it lands', async ({ page }) => {
@@ -141,7 +171,7 @@ test.describe('keyboard navigation', () => {
 
   test('reaches the theme switcher with a visible keyboard focus indicator', async ({ page }) => {
     await page.goto('/');
-    const switcher = page.locator('[data-theme-switcher]');
+    const switcher = page.getByRole('button', { name: 'Choose color theme' });
 
     for (let step = 0; step < 16; step += 1) {
       await page.keyboard.press('Tab');
@@ -149,7 +179,7 @@ test.describe('keyboard navigation', () => {
     }
 
     await expect(switcher).toBeFocused();
-    await expect(switcher).toHaveAccessibleName(/theme:/iu);
+    await expect(switcher).toHaveAccessibleName('Choose color theme');
     expect(await switcher.evaluate(element => {
       const style = getComputedStyle(element);
       return style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
@@ -223,7 +253,7 @@ test.describe('keyboard navigation', () => {
     expect(skipVisits, 'the tab order should return to the skip link').toBe(2);
     expect(stops.every(stop => stop.focusVisible)).toBe(true);
     expect(stops.some(stop => stop.href === '/about/')).toBe(true);
-    expect(stops.some(stop => stop.classes.includes('theme-switcher'))).toBe(true);
+    expect(stops.some(stop => stop.classes.includes('utility-trigger'))).toBe(true);
     expect(stops.some(stop => stop.tag === 'summary')).toBe(true);
     expect(stops.some(stop => stop.inProse)).toBe(true);
     expect(stops.some(stop => stop.inFooter)).toBe(true);

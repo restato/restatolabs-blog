@@ -329,6 +329,19 @@ describe('rendered site boundary', () => {
     expect(pageAt('/').html).toContain('id="consent-banner"');
   });
 
+  it('renders the branded overview on both homes without the editorial checklist', () => {
+    for (const route of ['/', '/ko/']) {
+      const html = pageAt(route).html;
+      expect(html).toContain('/images/brand/restato-labs-banner.jpg');
+      expect(html).toContain('/images/brand/restato-labs-profile.jpg');
+      expect(html).toContain('class="home-profile"');
+      expect(html.match(/class="topic-chip"/gu)).toHaveLength(3);
+    }
+
+    expect(pageAt('/').html).not.toContain('How an article gets published');
+    expect(pageAt('/ko/').html).not.toContain('글이 발행되기까지');
+  });
+
   it('leaves no scratch output behind for staging', () => {
     expect(outputDirectory.includes(`${sep}node_modules${sep}`)).toBe(true);
     expect(existsSync(join(repositoryRoot, 'node_modules'))).toBe(true);

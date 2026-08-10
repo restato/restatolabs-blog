@@ -14,14 +14,14 @@ test('uses locale-aware readable measures on desktop', async ({ page }) => {
   }
 });
 
-test('uses the wide home shell without stretching prose', async ({ page }) => {
+test('uses the wide home shell without stretching the overview', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   const shellWidth = await page.locator('main .shell').evaluate(element => element.getBoundingClientRect().width);
-  const proseWidth = await page.locator('main .prose').first().evaluate(element => element.getBoundingClientRect().width);
+  const overviewWidth = await page.locator('.home-profile__copy').evaluate(element => element.getBoundingClientRect().width);
 
   expect(shellWidth).toBeGreaterThan(1100);
-  expect(proseWidth).toBeLessThanOrEqual(736);
+  expect(overviewWidth).toBeLessThanOrEqual(736);
 });
 
 test('uses two readable home card columns at tablet and three at wide desktop', async ({ page }) => {
@@ -62,23 +62,21 @@ test('restores an explicit dark preference before the page is interactive', asyn
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark');
 });
 
-test('cycles and persists all three labelled theme modes', async ({ page }) => {
+test('selects and persists all three labelled theme modes', async ({ page }) => {
   await page.goto('/');
-  const switcher = page.getByRole('button', { name: /theme|테마/iu });
-  const visibleMode = switcher.locator('[data-theme-label]');
+  const trigger = page.getByRole('button', { name: 'Choose color theme' });
 
-  await expect(visibleMode).not.toHaveClass(/visually-hidden/u);
-  await expect(visibleMode).toHaveText('System');
+  await trigger.click();
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
 
-  await switcher.click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'light');
-  await expect(visibleMode).toHaveText('Light');
-  await switcher.click();
+  await trigger.click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark');
-  await expect(visibleMode).toHaveText('Dark');
-  await switcher.click();
+  await trigger.click();
+  await page.getByRole('menuitemradio', { name: 'System' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
-  await expect(visibleMode).toHaveText('System');
 
   expect(await page.evaluate(() => localStorage.getItem('restatolabs.theme'))).toBe('system');
 });
@@ -93,7 +91,8 @@ test('reports a resolved theme when a reader changes the preference', async ({ p
     }, { once: true });
   });
 
-  await page.getByRole('button', { name: /theme|테마/iu }).click();
+  await page.getByRole('button', { name: 'Choose color theme' }).click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
 
   await expect.poll(() => page.evaluate(() => (
     window as typeof window & { lastThemeChange?: unknown }
@@ -109,11 +108,10 @@ test('follows system colour changes only while the system preference is active',
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  const switcher = page.getByRole('button', { name: /theme|테마/iu });
-  await switcher.focus();
-  await page.keyboard.press('Enter');
+  const trigger = page.getByRole('button', { name: 'Choose color theme' });
+  await trigger.click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'light');
-  await expect(switcher).toHaveAccessibleName(/theme: light/iu);
 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -207,7 +205,8 @@ test('never creates page-level horizontal overflow', async ({ page }) => {
 
 test('theme choice survives navigation without changing analytics consent', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /theme/iu }).click();
+  await page.getByRole('button', { name: 'Choose color theme' }).click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
   const preference = await page.locator('html').getAttribute('data-theme-preference');
 
   expect(preference).toBe('light');

@@ -1,0 +1,41 @@
+---
+/** The compact publisher overview shared by both localized home pages. */
+
+interface Props {
+  title: string;
+  description: string;
+  topics: readonly string[];
+  topicsLabel: string;
+  bannerAlt: string;
+  profileAlt: string;
+}
+
+const { title, description, topics, topicsLabel, bannerAlt, profileAlt } = Astro.props;
+---
+
+<header class="home-profile">
+  <img
+    class="home-profile__banner"
+    src="/images/brand/restato-labs-banner.jpg"
+    width="1280"
+    height="720"
+    alt={bannerAlt}
+  />
+  <div class="home-profile__identity">
+    <img
+      class="home-profile__avatar"
+      src="/images/brand/restato-labs-profile.jpg"
+      width="1254"
+      height="1254"
+      alt={profileAlt}
+    />
+    <div class="home-profile__copy">
+      <p class="eyebrow">Restato Labs</p>
+      <h1 class="page-title">{title}</h1>
+      <p class="lede">{description}</p>
+      <ul class="topic-list" aria-label={topicsLabel}>
+        {topics.map(topic => <li class="topic-chip">{topic}</li>)}
+      </ul>
+    </div>
+  </div>
+</header>
