@@ -10,8 +10,8 @@
 
 import { getCollection } from 'astro:content';
 import MainLayout from '@/layouts/MainLayout.astro';
-import PageShell from '@/components/ui/PageShell.astro';
 import BlogCard from '@/components/BlogCard.astro';
+import HomeProfile from '@/components/HomeProfile.astro';
 import { publishedRoutes, projectSiteRoutes } from '@/lib/blogSite';
 import {
   CONTACT_EMAIL,
@@ -20,7 +20,6 @@ import {
   buildWebSiteJsonLd,
   getStaticPageAlternates,
   pagePath,
-  trustPage,
 } from '@/lib/publisher';
 
 const locale = 'en' as const;
@@ -30,11 +29,10 @@ const articles = publishedRoutes(projectSiteRoutes(documents).en).sort(
   (left, right) => right.document.data.date.getTime() - left.document.data.date.getTime(),
 );
 
-const title = 'Restato Labs — engineering notes from the systems we run and the sources we check';
+const title = 'Restato Labs Engineering Blog';
 const description =
-  'Restato Labs publishes reviewed software engineering articles in English and Korean, drawn '
-  + 'from build pipelines, deployments and developer tooling we operate, and from primary sources '
-  + 'we read and verify ourselves.';
+  'Practical software engineering notes from systems we build and operate, backed by primary '
+  + 'sources we read and verify ourselves.';
 ---
 
 <MainLayout
@@ -46,46 +44,15 @@ const description =
   jsonLd={[buildOrganizationJsonLd(), buildWebSiteJsonLd(locale)]}
   translationPath={HOME_PAGE.ko}
 >
-  <PageShell
-    title="Engineering notes from the systems we run and the sources we check"
-    eyebrow="Restato Labs"
-    lede={description}
-    wide
-  >
-    <section class="prose">
-      <h2 class="section-title">What this blog publishes</h2>
-      <p>
-        Restato Labs writes about build and deployment pipelines, static site delivery, content and
-        routing models, developer tooling, and the working practices around AI-assisted
-        development. Some of that comes from systems we build and operate ourselves. The rest is
-        careful synthesis of primary sources — official documentation, specifications, changelogs
-        and source code — read and verified rather than repeated.
-      </p>
-      <p>
-        Either way, an article says which kind of evidence it rests on, so you can judge it for
-        yourself.
-      </p>
-      <p>
-        Every topic is published in English and, where a translation is warranted, in Korean. Both
-        languages are reviewed separately rather than machine-translated and left alone.
-      </p>
-    </section>
-
-    <section class="prose">
-      <h2 class="section-title">How an article gets published</h2>
-      <ul>
-        <li>It answers one clearly stated reader problem instead of restating a topic we covered.</li>
-        <li>Material claims rest on first-party evidence or on a current primary source.</li>
-        <li>A person reviews facts, commands and code before publication, including anything drafted with AI assistance.</li>
-        <li>It carries a publication date and a maintenance status, so you can judge how current it is.</li>
-        <li>Corrections are made on the record when a reader shows us we were wrong.</li>
-      </ul>
-      <p>
-        The full standard is written down in our
-        <a href={pagePath(trustPage('editorial-policy'), locale)}>editorial policy</a>.
-      </p>
-    </section>
-
+  <div class="shell home-shell">
+    <HomeProfile
+      title={title}
+      description={description}
+      topics={['AI-assisted engineering', 'Developer tools and automation', 'Build and deployment']}
+      topicsLabel="Blog topics"
+      bannerAlt="Restato Labs dragon artwork with cherry blossoms"
+      profileAlt="Restato Labs dragon profile mark"
+    />
     <section>
       <h2 class="section-title">Articles</h2>
       {
@@ -118,5 +85,5 @@ const description =
         )
       }
     </section>
-  </PageShell>
+  </div>
 </MainLayout>
