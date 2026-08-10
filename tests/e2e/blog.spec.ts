@@ -203,3 +203,34 @@ test.describe('analytics consent', () => {
     await context.close();
   });
 });
+
+test.describe('header utilities', () => {
+  test('switches language through the matching icon menu', async ({ page }) => {
+    await page.goto('/');
+
+    const trigger = page.getByRole('button', { name: 'Change language' });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('menuitemradio', { name: '한국어' })).toHaveAttribute('href', '/ko/');
+    await expect(page.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('persists explicit themes and returns to system mode', async ({ page }) => {
+    await page.goto('/');
+
+    const trigger = page.getByRole('button', { name: 'Choose color theme' });
+    await trigger.click();
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('restatolabs.theme'))).toBe('dark');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await trigger.click();
+    await page.getByRole('menuitemradio', { name: 'System' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    expect(await page.evaluate(() => localStorage.getItem('restatolabs.theme'))).toBe('system');
+  });
+});

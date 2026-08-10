@@ -15,6 +15,7 @@ import { DEPLOYMENT_COMMIT_META, getDeploymentCommit } from '@/lib/runtimeEnviro
 import { SITE_NAME, absoluteUrl, getFeedLink } from '@/lib/publisher';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import Analytics from '@/components/Analytics.astro';
+import ThemeBootstrap from '@/components/ThemeBootstrap.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -66,6 +67,7 @@ const deploymentCommit = getDeploymentCommit(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeBootstrap />
     <title>{documentTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
