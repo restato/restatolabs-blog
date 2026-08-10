@@ -29,8 +29,11 @@ export const PUBLISHER = {
 /** The only public contact channel. */
 export const CONTACT_EMAIL = PUBLISHER.email;
 
-/** What the site calls itself in visible chrome. */
+/** The publisher name used in responsibility, policy, and copyright copy. */
 export const SITE_NAME = PUBLISHER.name;
+
+/** What the blog calls itself in visible chrome and discovery metadata. */
+export const BLOG_TITLE = 'Restato Labs Blog';
 
 /**
  * The one feed each locale is served by, and the name a reader's feed client
@@ -41,8 +44,8 @@ export const SITE_NAME = PUBLISHER.name;
  * what the reader just subscribed to.
  */
 export const FEED_PAGES: Record<BlogLocale, { path: string; title: string }> = {
-  en: { path: '/rss.xml', title: PUBLISHER.name },
-  ko: { path: `/${KOREAN_ROUTE_PREFIX}/rss.xml`, title: `${PUBLISHER.name} (한국어)` },
+  en: { path: '/rss.xml', title: BLOG_TITLE },
+  ko: { path: `/${KOREAN_ROUTE_PREFIX}/rss.xml`, title: `${BLOG_TITLE} (한국어)` },
 };
 
 /** The feed one locale's pages advertise for autodiscovery, absolute. */
@@ -176,7 +179,7 @@ export function buildWebSiteJsonLd(locale: BlogLocale): WebSiteJsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: SITE_NAME,
+    name: BLOG_TITLE,
     url: absoluteUrl(pagePath(HOME_PAGE, locale)),
     inLanguage: locale,
     publisher: PUBLISHER,

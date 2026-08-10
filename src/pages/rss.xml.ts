@@ -17,7 +17,7 @@ import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { projectSiteRoutes, publishedRoutes } from '@/lib/blogSite';
 import { BLOG_ORIGIN } from '@/lib/blogTranslations';
-import { SITE_NAME } from '@/lib/publisher';
+import { BLOG_TITLE } from '@/lib/publisher';
 
 export const prerender = true;
 
@@ -29,7 +29,7 @@ export async function GET() {
   );
 
   return rss({
-    title: SITE_NAME,
+    title: BLOG_TITLE,
     description:
       'Reviewed software engineering articles from Restato Labs, drawn from build pipelines, '
       + 'deployments and developer tooling we operate, and from primary sources we read and '

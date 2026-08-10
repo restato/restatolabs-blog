@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BLOG_ORIGIN } from '@/lib/blogTranslations';
 import {
+  BLOG_TITLE,
   CONTACT_EMAIL,
   HEADER_PAGES,
   HOME_PAGE,
@@ -233,6 +234,14 @@ describe('publisher identity', () => {
     });
     expect(CONTACT_EMAIL).toBe('restatolabs@gmail.com');
     expect(PUBLISHER.url).toBe(`${BLOG_ORIGIN}/`);
+  });
+
+  it('names the blog separately from its organization publisher', () => {
+    expect(BLOG_TITLE).toBe('Restato Labs Blog');
+    expect(buildWebSiteJsonLd('en')).toMatchObject({
+      name: 'Restato Labs Blog',
+      publisher: { name: 'Restato Labs' },
+    });
   });
 
   it('resolves every page URL against the one canonical origin', () => {
