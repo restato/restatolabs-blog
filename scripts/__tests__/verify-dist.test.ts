@@ -421,7 +421,9 @@ describe('release gate against a controlled rendered tree', () => {
     writeInto(crowded, filler);
 
     expect(issuesOf(crowded)).toMatch(/20,?000|file count/u);
-  });
+    // Writing a 25 MiB file and 20,001 filler files exceeds the default budget
+    // whenever the machine is busy, which on a full `verify` run it is.
+  }, 60_000);
 
   it('rejects a forbidden application asset', () => {
     for (const file of ['models/u2net.onnx', 'assets/resume.pdf']) {

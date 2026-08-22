@@ -123,8 +123,12 @@ interface SiteOptions {
 
 /** Starts a mock origin and returns its base URL. */
 async function startSite(options: SiteOptions = {}): Promise<string> {
+  // Captured once the socket is bound, never re-read per request: a stalled
+  // `delayMs` response can fire after the suite closed the server, and by then
+  // `server.address()` is null.
+  let origin = '';
+
   const server = createServer((request, response) => {
-    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const path = (request.url ?? '/').split('?')[0];
 
     const send = () => {
@@ -208,8 +212,9 @@ async function startSite(options: SiteOptions = {}): Promise<string> {
 
   servers.push(server);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return origin;
 }
 
 /** Runs the verifier and returns its issues, never throwing. */
