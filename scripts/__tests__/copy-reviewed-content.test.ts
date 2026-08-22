@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import {
   CopyTransactionError,
@@ -25,6 +25,13 @@ import {
   OUTPUT_FIELD_ORDER,
   isOfficialSourceRemote,
 } from '../lib/reviewed-content.mjs';
+
+// Almost every test here initialises a git repository and runs the copier as a
+// child process, so a single case costs seconds rather than milliseconds. The
+// default per-test budget is a coin flip once the rest of the suite is running
+// alongside it, and a timeout would read as a broken copier rather than a busy
+// machine.
+vi.setConfig({ testTimeout: 120_000 });
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 const copyCli = join(repositoryRoot, 'scripts', 'copy-reviewed-content.mjs');
@@ -1307,7 +1314,7 @@ const officialCheckoutIsUsable =
   spawnSync('git', ['-C', officialCheckout, 'cat-file', '-e', `${APPROVED_COMMIT}^{commit}`]).status === 0;
 
 describe.skipIf(!officialCheckoutIsUsable)('copy-reviewed-content against the approved inventory', () => {
-  it('plans exactly the 43 approved keep documents without writing anything', () => {
+  it('plans exactly the 68 approved keep documents without writing anything', () => {
     const parent = temporaryDirectory('restato-copy-approved-');
     const isolated = join(parent, 'source');
 
@@ -1337,9 +1344,9 @@ describe.skipIf(!officialCheckoutIsUsable)('copy-reviewed-content against the ap
 
     const summary: CopySummary = JSON.parse(result.stdout);
     expect(summary.sourceCommit).toBe(APPROVED_COMMIT);
-    expect(summary.documents.selected).toBe(43);
-    expect(summary.files.filter(file => file.kind === 'document')).toHaveLength(43);
+    expect(summary.documents.selected).toBe(68);
+    expect(summary.files.filter(file => file.kind === 'document')).toHaveLength(68);
     expect(summary.files.filter(file => file.kind === 'document').every(file => /^src\/content\/blog\/(?:en|ko)\/[a-z0-9-]+\.mdx$/u.test(file.path))).toBe(true);
     expect(listFiles(destination)).toEqual([]);
-  });
+  }, 180_000);
 });

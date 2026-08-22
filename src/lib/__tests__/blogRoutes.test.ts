@@ -627,8 +627,8 @@ describe('the reviewed migration inventory', () => {
   };
   const projection = projectBlogRoutes({ entries });
 
-  it('plans the 30 English and 19 Korean targets the review approved', () => {
-    expect(projection.en).toHaveLength(30);
+  it('plans the 55 English and 19 Korean targets the review approved', () => {
+    expect(projection.en).toHaveLength(55);
     expect(projection.ko).toHaveLength(19);
   });
 

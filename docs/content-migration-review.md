@@ -15,23 +15,23 @@ All counts in this document were calculated from `data/source-content-audit.json
 | Source rows | 143 |
 | English source rows | 116 |
 | Korean source rows | 27 |
-| `keep` | 43 |
+| `keep` | 68 |
 | `merge` | 58 |
 | `archive` | 5 |
-| `remove` | 37 |
+| `remove` | 12 |
 | `first-party` evidence | 25 |
 | `primary-sourced` evidence | 55 |
 | `weak` evidence | 63 |
 | `reviewed` editorial status | 143 |
 | `verified` editorial status | 0 |
-| Distinct target topics | 30 |
-| Distinct localized target URLs | 49 |
+| Distinct target topics | 55 |
+| Distinct localized target URLs | 74 |
 
-The 49 localized targets are 30 English URLs and 19 Korean URLs. Topic counting normalizes `/ko/<slug>/` to `/<slug>/`, so a bilingual topic is counted once.
+The 74 localized targets are 55 English URLs and 19 Korean URLs. Topic counting normalizes `/ko/<slug>/` to `/<slug>/`, so a bilingual topic is counted once.
 
 ## Initial editorial topics
 
-The initial inventory contains these 30 target slugs:
+The first review pass approved these 30 target slugs:
 
 1. `/ai-gateway-streaming-transcription-guide/`
 2. `/ai-sdk-7-production-agent-guide/`
@@ -65,6 +65,59 @@ The initial inventory contains these 30 target slugs:
 30. `/yolo-clover-detection-experiments/`
 
 English targets use `https://blog.restatolabs.com/<slug>/`; Korean targets use `https://blog.restatolabs.com/ko/<slug>/`. No target retains `/blog/`.
+
+## Second review pass
+
+The first pass approved 30 topics and left 42 source documents unpublished. A
+second pass reviewed those 42 against one question: does the document stand on
+its own once `restato/restato.github.io` is retired? Twenty-five do, and they are
+now `keep` entries with English targets. They are English-only, so the bilingual
+topic count is unchanged.
+
+Promoted in this pass:
+
+1. `/ai-engineer-advertising-recommendation-systems/`
+2. `/ai-engineer-data-engineering/`
+3. `/ai-engineer-evaluation-safety/`
+4. `/ai-engineer-foundational-ml-concepts/`
+5. `/ai-engineer-graph-databases-ontology/`
+6. `/ai-engineer-llm-application-architecture/`
+7. `/ai-engineer-mlops-infrastructure/`
+8. `/ai-engineer-search-information-retrieval/`
+9. `/ai-engineer-vector-databases/`
+10. `/autoresearch-practical-guide/`
+11. `/commerce-ai-ml-high-impact-use-cases/`
+12. `/commerce-review-ai-ml-use-cases-metrics-methodologies/`
+13. `/gemma-4-comprehensive-guide/`
+14. `/google-nanobanana-2-service-opportunities/`
+15. `/humanizer-skill-guide/`
+16. `/improving-ai-workflow-orchestration-prompts/`
+17. `/installing-codex-superpowers-guide/`
+18. `/korean-food-commerce-embedding-tokenizer-strategy/`
+19. `/nanobanana-vs-nanobanana2-prompting-guide/`
+20. `/non-technical-agent-golden-path/`
+21. `/nvidia-vllm-openllm-compatibility-guide-qwen35-glm-deepseek-gemma/`
+22. `/openllm-gpu-fundamentals-for-ai-ml-engineers/`
+23. `/openllm-gpu-memory-training-serving-guide/`
+24. `/posttraining-explained-for-developers/`
+25. `/ui-ux-pro-max-skill-guide/`
+
+Ten SVG diagrams referenced by those articles migrated with them into
+`public/images/blog/`. No promoted document references the old origin or any
+prohibited route namespace, which is why the release gate accepts them unchanged.
+
+The remaining 17 stay unpublished, and the reason is the same in every case: the
+document is about a surface this repository does not publish, or it is a short
+site-maintenance note rather than an article. That covers the five `archive`
+entries — early site history such as `building-blog-with-astro` and
+`hello-vibe-coding` — and the twelve `remove` entries, which are game, tool and
+chat implementation notes, thin one-fix posts, and personal collections.
+
+Documents written to `restato/restato.github.io` after
+`2b2e7bd75a6d9ca7d35d5aea1d03ac70f239b464` are out of scope for this inventory.
+The 100-part `ai-dev-playbook-*` series on that repository's `master` is not
+migrated: each entry is roughly 200 words of keyword listings, which is below the
+editorial bar this blog is gated on.
 
 ## Claude Code consolidation
 
